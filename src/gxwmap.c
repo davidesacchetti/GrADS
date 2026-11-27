@@ -37,7 +37,7 @@ static gaint adjtyp = 0;  /* Direction adjustment class */
 
 /* Caching stuff */
 
-#define CACHEMAX 2000000
+#define CACHEMAX 20000000   /* 20 MB: anche hres_world (11.8 MB) resta in memoria */
 
 gaint gxwopen (char *, char *);
 gaint gxwread (char *, gaint);
