@@ -18,7 +18,7 @@
 #
 Name:           grads
 Version:        2.2.5
-Release:        24%{?dist}
+Release:        25%{?dist}
 Summary:        Tool for easy acces, manipulation, and visualization of data
 
 Group:          Applications/Engineering
@@ -191,6 +191,9 @@ cat udpt | sed -e 's|GRADSPREFIX|%{_prefix}|g' > $RPM_BUILD_ROOT%{_datadir}/%{na
 %endif
 
 %changelog
+* Mon Nov 30 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-25
+- gxprint -crop: only what is inside the frame (no frame line, no
+  background); xNN/yNN give the size of the cut image, proportions kept
 * Mon Nov 30 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-24
 - gxprint -crop: image cut to the plot area of the last plot
 - gxprint in WebP format (lossless, or lossy with -q); BuildRequires

@@ -67,7 +67,8 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
 - Caricatore delle estensioni (gaudx.c): correzioni su buffer, spazi e ultima
   riga della tabella. (2.2.5-5)
 - gxprint -crop (immagine tagliata alla plot area) e formato webp, lossless
-  o lossy con -q. (2.2.5-24)
+  o lossy con -q. (2.2.5-24) -crop tiene solo l'interno del frame e xNN/yNN
+  danno la dimensione dell'immagine tagliata, senza deformarla. (2.2.5-25)
 - Letture di memoria non inizializzata trovate con valgrind: attributi dei
   file netCDF/HDF (q attr), nome dell'attributo di UNDEF nel ctl, parser
   degli script (cmpch). (2.2.5-23)

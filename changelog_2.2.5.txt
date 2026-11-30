@@ -362,3 +362,17 @@ Aggiornamento del 30 novembre: release 2.2.5-24
 59. release 2.2.5-24
 
 - grads.spec, opengrads.spec: release 24 e voce nel changelog. ChangeLog e readme_dvd.txt aggiornati.
+
+Aggiornamento del 30 novembre: release 2.2.5-25
+
+60. a95234e: gxprint -crop solo dentro il frame (src/gauser.c, gxC.c, gx.h, gxprint.c, doc)
+
+- Nella 2.2.5-24 il taglio arrotondava verso l'esterno: restavano il frame (circa 2 pixel per lato, sfumati) e una colonna di sfondo. Ora tiene solo i pixel che la linea del frame non tocca: la linea e' centrata sul bordo della plot area (X e Y Limits di q gxinfo) con lo spessore delle annotazioni (annthk, 1,5 pixel di default), quindi si rientra di meta' spessore arrotondando verso l'interno; con set frame off si taglia sul bordo.
+- Con -crop xNN e yNN sono la dimensione dell'immagine tagliata, con le proporzioni della plot area: con uno solo quel lato e' esatto al pixel (gxcropsz cerca la larghezza di pagina che, con gli stessi arrotondamenti del taglio, da' quel lato), con tutti e due l'immagine piu' grande che ci sta; senza, la pagina alla risoluzione di default e poi il taglio.
+- gxpopts (punto d'ingresso facoltativo del plug-in di stampa) ha un argomento in piu': GrADS e plug-in vanno aggiornati insieme (stesso RPM).
+- doc: gradcomdgxprint.html, arpal.html.
+- Provato su 7 casi (default, x1100, y500 webp, x800 y800, set vpage, frame spento, set annot 1 12): nessun pixel del frame sui quattro bordi, proporzioni della plot area entro lo 0,2%, dimensioni esatte (1100x1174, 468x500, 749x800); valgrind senza errori.
+
+61. release 2.2.5-25
+
+- grads.spec, opengrads.spec: release 25 e voce nel changelog. ChangeLog e readme_dvd.txt aggiornati.

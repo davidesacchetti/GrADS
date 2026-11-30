@@ -228,6 +228,15 @@
     * Shaded plots (gxshad2.c): the side flags of the last grid row,
       never initialized, are no longer read (valgrind); same images.
 
+    Updates (2026-11-30, release 2.2.5-25):
+    * gxprint -crop keeps only what is inside the frame of the plot area:
+      the frame line (annotation thickness, centred on the plot area edge)
+      and the background around it are left out. With -crop, xNN and yNN
+      give the size of the cut image, which keeps the proportions of the
+      plot area: one of them sets that side exactly, both give the largest
+      image that fits. The optional printing plug-in entry gxpopts has a
+      new argument (half width of the frame line).
+
 2025-11-19 Version 2.2.4
 
     Updates:
