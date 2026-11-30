@@ -54,6 +54,8 @@ static struct gxdsubs *dsubs=NULL; /* function pointers for display  */
 static struct gxpsubs *psubs=NULL; /* function pointers for printing */
 
 void gapysavpcm(struct gacmn *);   /* function prototype, used by gradspy */
+static gaint gxcropsz (gaint, gadouble, gadouble, gadouble, gadouble, gadouble, gadouble,
+		       gadouble, gaint *, gaint *);   /* gxprint -crop image size (ARPAL) */
 
 /*  Variables to handle message buffering for the script language */
 static gaint msgflg = 0;
@@ -73,7 +75,8 @@ struct gadefn *pdf,*pdf2;
 struct gaclct *clct,*clct2;
 gaint rc,reinit,fnum,i,j,len,retcod,flag,xin,yin,bwin,fmtflg,tcolor,pos,size,*ioff,rem;
 gaint cropflg,webpq;
-gadouble border,*dx,*dy,cx1,cx2,cy1,cy2;
+gadouble border,*dx,*dy,cx1,cx2,cy1,cy2,hw,sc,s2;
+struct gxdbquery dbq;
 gafloat *rvals=NULL,*ivals=NULL,*jvals=NULL,*ival,*jval;
 char cc[260], bgImage[256], fgImage[256], pdefname[256];
 char *cmd,*rslt,*ccc,*ch,ext[10];
@@ -775,6 +778,7 @@ FILE *pdefid=NULL;
     }
     if (psubs->gxpopts) {
       cx1 = -1.0; cx2 = -1.0; cy1 = -1.0; cy2 = -1.0;
+      hw = 0.0;
       if (cropflg) {
 	if (pcm->lastgx == 0 || pcm->xsiz2 <= pcm->xsiz1 || pcm->ysiz2 <= pcm->ysiz1) {
 	  gaprnt (0,"GXPRINT error: -crop: no plot area (nothing plotted since the last clear)\n");
@@ -784,8 +788,46 @@ FILE *pdefid=NULL;
 	/* gxvcon: virtual page -> real page (its comment in gxsubs.c says the opposite) */
 	gxvcon (pcm->xsiz1, pcm->ysiz1, &cx1, &cy1);
 	gxvcon (pcm->xsiz2, pcm->ysiz2, &cx2, &cy2);
+	/* half width (pixels) of the frame line, drawn as in gafram with the
+	   annotation thickness: the crop keeps only what is inside it */
+	if (pcm->frame!=0 && !(pcm->frame==2 && pcm->mproj>2) && pcm->mproj<=4) {
+	  i = pcm->annthk;
+	  if (i<1) i = 1;
+	  if (i>12) i = 12;
+	  gxdbqwid (i-1, &dbq);
+	  hw = dbq.wid/2.0;
+	}
+	/* xNNN / yNNN are the size of the cropped image: the page is drawn at
+	   the scale that gives the plot area that size (both given: the largest
+	   that fits in the box), so the image keeps its proportions */
+	if (xin>0 || yin>0) {
+	  /* first guess of the page width in pixels, then the page width whose
+	     crop (same rounding as gxCwrimg) is exactly as asked: the largest
+	     one that fits, so the asked side is matched to the pixel */
+	  sc = -1.0;
+	  if (xin>0) sc = (xin + 2.0*hw)/(cx2-cx1);
+	  if (yin>0) {
+	    s2 = (yin + 2.0*hw)/(cy2-cy1);
+	    if (sc<0.0 || s2<sc) sc = s2;
+	  }
+	  j = (gaint)(sc*pcm->pxsize + 0.5);
+	  pos = -1;
+	  for (i=j-20; i<=j+20; i++) {
+	    if (i<1) continue;
+	    if (gxcropsz (i, pcm->pxsize, pcm->pysize, cx1, cx2, cy1, cy2, hw, &len, &rem)) continue;
+	    if ((xin<=0 || len<=xin) && (yin<=0 || rem<=yin)) pos = i;
+	  }
+	  if (pos<0) pos = j;
+	  xin = pos;
+	  yin = (gaint)(pos*pcm->pysize/pcm->pxsize + 0.5);
+	  if (xin>32000 || yin>32000) {
+	    gaprnt (0,"GXPRINT error: -crop: the page needed for this image size is too large\n");
+	    retcod = 1;
+	    goto retrn;
+	  }
+	}
       }
-      if (psubs->gxpopts (cx1, cx2, cy1, cy2, (fmtflg==8) ? webpq : -2)) {
+      if (psubs->gxpopts (cx1, cx2, cy1, cy2, hw, (fmtflg==8) ? webpq : -2)) {
 	gaprnt (0,"GXPRINT error: webp output is not available in this build (no libwebp)\n");
 	retcod = 1;
 	goto retrn;
@@ -9709,5 +9751,31 @@ size_t sz;
   pfi->ab2gr[dim] = lev2gr;
   pfi->gr2ab[dim] = gr2lev;
   pfi->linear[dim] = 0;
+  return (0);
+}
+
+/* gxprint -crop (ARPAL): size w x h of the cropped image when the page
+   (pxs x pys inches) is drawn pw pixels wide. Plot area cx1..cx2, cy1..cy2
+   in real page inches, hw half width of the frame line in pixels. Same
+   rounding as gxChinit (page height) and gxCwrimg (crop) in gxC.c.
+   Returns 1 if nothing is left. */
+static gaint gxcropsz (gaint pw, gadouble pxs, gadouble pys, gadouble cx1, gadouble cx2,
+		       gadouble cy1, gadouble cy2, gadouble hw, gaint *w, gaint *h) {
+gaint ph,x0,x1,y0,y1;
+gadouble xscl,yscl;
+  ph = (gaint)(pw*pys/pxs + 0.5);
+  xscl = (gadouble)pw/pxs;
+  yscl = (gadouble)ph/pys;
+  x0 = (gaint)ceil(cx1*xscl + hw - 1e-6);
+  x1 = (gaint)floor(cx2*xscl - hw + 1e-6);
+  y0 = (gaint)ceil((pys-cy2)*yscl + hw - 1e-6);
+  y1 = (gaint)floor((pys-cy1)*yscl - hw + 1e-6);
+  if (x0<0) x0 = 0;
+  if (y0<0) y0 = 0;
+  if (x1>pw) x1 = pw;
+  if (y1>ph) y1 = ph;
+  *w = x1-x0;
+  *h = y1-y0;
+  if (*w<1 || *h<1) return (1);
   return (0);
 }

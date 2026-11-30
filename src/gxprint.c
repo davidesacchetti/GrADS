@@ -81,11 +81,12 @@ gaint gxprint (char *fnout, gaint xin, gaint yin, gaint bwin, gaint fmtflg,
 }
 
 /* Options for the next gxprint of an image (ARPAL): crop area in real page
-   inches (x1<0: whole page) and webp quality (-2 png, -1 webp lossless,
-   0-100 webp lossy). They hold for one gxprint only. Returns 1 if webp is
-   asked for but this build has no libwebp. */
-gaint gxpopts (gadouble x1, gadouble x2, gadouble y1, gadouble y2, gaint webpq) {
-  return (gxChopts (x1,x2,y1,y2,webpq));
+   inches (x1<0: whole page), half width of the frame line in pixels (the
+   crop keeps only the pixels inside it) and webp quality (-2 png, -1 webp
+   lossless, 0-100 webp lossy). They hold for one gxprint only. Returns 1
+   if webp is asked for but this build has no libwebp. */
+gaint gxpopts (gadouble x1, gadouble x2, gadouble y1, gadouble y2, gadouble hw, gaint webpq) {
+  return (gxChopts (x1,x2,y1,y2,hw,webpq));
 }
 
 void gxpcol (gaint col) {  /* new color */

@@ -36,6 +36,7 @@
    page inches and webp quality (-2 png, -1 webp lossless, 0-100 lossy) */
 static gaint hcropflg=0;
 static gadouble hcrop[4];
+static gadouble hcrophw=0.0;   /* half width of the frame line, pixels */
 static gaint hwebpq=-2;
 static gaint gxCwrimg (char *);
 
@@ -536,11 +537,13 @@ cairo_surface_t *sfc2=NULL;     /* Surface for fgImage */
 
 
 /* gxprint options for the next image (ARPAL): crop area in page inches
-   (x1<0: no crop) and webp quality (-2 png, -1 webp lossless, 0-100 lossy).
+   (x1<0: no crop), half width of the frame line in pixels and webp quality
+   (-2 png, -1 webp lossless, 0-100 lossy).
    Returns 1 if webp is asked for and this build has no libwebp. */
 
-gaint gxChopts (gadouble x1, gadouble x2, gadouble y1, gadouble y2, gaint webpq) {
+gaint gxChopts (gadouble x1, gadouble x2, gadouble y1, gadouble y2, gadouble hw, gaint webpq) {
   hcropflg = 0;
+  hcrophw = (hw > 0.0) ? hw : 0.0;
   if (x1 >= 0.0 && x2 > x1 && y2 > y1) {
     hcropflg = 1;
     hcrop[0] = x1; hcrop[1] = x2;
@@ -555,8 +558,9 @@ gaint gxChopts (gadouble x1, gadouble x2, gadouble y1, gadouble y2, gaint webpq)
 }
 
 /* Write the hardcopy image surface, cropped to the gxChopts area if one was
-   set, as png or webp. Crop area: page inches to pixels, rounded outwards so
-   that the frame of the plot area is kept. Returns 0, 2 (output error),
+   set, as png or webp. Crop area: only the pixels entirely inside the frame
+   line (centred on the plot area edge, hcrophw pixels each side): no frame,
+   no background around it. Returns 0, 2 (output error),
    9 (webp not available) or 12 (crop area outside the image). */
 
 static gaint gxCwrimg (char *fname) {
@@ -576,10 +580,11 @@ FILE *fp;
   x0 = 0; x1 = width;
   y0 = 0; y1 = height;
   if (hcropflg) {
-    x0 = (gaint)floor(hcrop[0]*xscl);
-    x1 = (gaint)ceil(hcrop[1]*xscl) + 1;
-    y0 = (gaint)floor((ysize-hcrop[3])*yscl);
-    y1 = (gaint)ceil((ysize-hcrop[2])*yscl) + 1;
+    /* pixel i covers [i,i+1): first and last pixel clear of the line */
+    x0 = (gaint)ceil(hcrop[0]*xscl + hcrophw - 1e-6);
+    x1 = (gaint)floor(hcrop[1]*xscl - hcrophw + 1e-6);
+    y0 = (gaint)ceil((ysize-hcrop[3])*yscl + hcrophw - 1e-6);
+    y1 = (gaint)floor((ysize-hcrop[2])*yscl - hcrophw + 1e-6);
     if (x0 < 0) x0 = 0;
     if (y0 < 0) y0 = 0;
     if (x1 > width)  x1 = width;

@@ -195,9 +195,11 @@ struct gxpsubs {
   gadouble (*gxpch) (char,gaint,gadouble,gadouble,gadouble,gadouble,gadouble);
   gadouble (*gxpqchl) (char,gaint,gadouble);
   /* optional (ARPAL 2.2.5-24): options for the next gxprint of an image:
-     crop area in real page inches (x1,x2,y1,y2; x1<0 no crop) and webp
-     quality (-1 lossless, 0-100 lossy). NULL if the plug-in lacks it. */
-  gaint (*gxpopts) (gadouble,gadouble,gadouble,gadouble,gaint);
+     crop area in real page inches (x1,x2,y1,y2; x1<0 no crop), half width
+     of the frame line in pixels (the crop keeps only what is inside it,
+     2.2.5-25) and webp quality (-1 lossless, 0-100 lossy). NULL if the
+     plug-in lacks it. */
+  gaint (*gxpopts) (gadouble,gadouble,gadouble,gadouble,gadouble,gaint);
 };
 
 /* Structure that contains the function pointers to the display subroutines */
