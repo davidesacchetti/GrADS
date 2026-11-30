@@ -58,7 +58,10 @@ gaint gxprint (char *fnout, gaint xin, gaint yin, gaint bwin, gaint fmtflg,
 	       char *bgImage, char *fgImage, gaint tcolor, gadouble border) {
 
   /* Make sure we don't try to print an unsupported format */
-  if (fmtflg!=1 && fmtflg!=2 && fmtflg!=3 && fmtflg!=4 && fmtflg!=5) return (9);
+  if (fmtflg!=1 && fmtflg!=2 && fmtflg!=3 && fmtflg!=4 && fmtflg!=5 && fmtflg!=8) return (9);
+  /* webp (8) is drawn as an image like png; gxChend writes it as webp
+     (quality set by gxpopts) */
+  if (fmtflg==8) fmtflg = 5;
 
   if (tcolor != -1) gxdbsettransclr (tcolor);   /* tell graphics database about transparent color override */
 
@@ -75,6 +78,14 @@ gaint gxprint (char *fnout, gaint xin, gaint yin, gaint bwin, gaint fmtflg,
 
   gxdbsettransclr (-1);    /* unset transparent color override */
   return (rc);
+}
+
+/* Options for the next gxprint of an image (ARPAL): crop area in real page
+   inches (x1<0: whole page) and webp quality (-2 png, -1 webp lossless,
+   0-100 webp lossy). They hold for one gxprint only. Returns 1 if webp is
+   asked for but this build has no libwebp. */
+gaint gxpopts (gadouble x1, gadouble x2, gadouble y1, gadouble y2, gaint webpq) {
+  return (gxChopts (x1,x2,y1,y2,webpq));
 }
 
 void gxpcol (gaint col) {  /* new color */

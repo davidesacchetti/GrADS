@@ -72,12 +72,13 @@ struct gafile *pfi,*pfi2;
 struct gadefn *pdf,*pdf2;
 struct gaclct *clct,*clct2;
 gaint rc,reinit,fnum,i,j,len,retcod,flag,xin,yin,bwin,fmtflg,tcolor,pos,size,*ioff,rem;
-gadouble border,*dx,*dy;
+gaint cropflg,webpq;
+gadouble border,*dx,*dy,cx1,cx2,cy1,cy2;
 gafloat *rvals=NULL,*ivals=NULL,*jvals=NULL,*ival,*jval;
 char cc[260], bgImage[256], fgImage[256], pdefname[256];
 char *cmd,*rslt,*ccc,*ch,ext[10];
 size_t sz;
-char *formats[7] = {"EPS","PS","PDF","SVG","PNG","GIF","JPG"};
+char *formats[8] = {"EPS","PS","PDF","SVG","PNG","GIF","JPG","WEBP"};
 FILE *pdefid=NULL;
 
   ccc = NULL;
@@ -597,6 +598,8 @@ FILE *pdefid=NULL;
     fgImage[0] = '\0';
     tcolor = -1;
     border = -1.0;
+    cropflg = 0;      /* -crop: image cut to the plot area (ARPAL) */
+    webpq = -1;       /* -q N: lossy webp quality; -1 lossless (ARPAL) */
 
     /* parse the user-provided options */
     while ( (cmd=nxtwrd(cmd))!=NULL && (com=nxtwrd(com))!=NULL) {
@@ -613,6 +616,22 @@ FILE *pdefid=NULL;
       else if (cmpwrd("gif",cmd))  fmtflg = 6;
       else if (cmpwrd("jpg",cmd))  fmtflg = 7;
       else if (cmpwrd("jpeg",cmd)) fmtflg = 7;
+      else if (cmpwrd("webp",cmd)) fmtflg = 8;
+      /* cut the image to the plot area of the last plot */
+      else if (cmpwrd("-crop",cmd)) cropflg = 1;
+      /* lossy webp quality, 0-100 */
+      else if (cmpwrd("-q",cmd)) {
+        com=nxtwrd(com);
+        if((cmd=nxtwrd(cmd)) != NULL) {
+          if (intprs(cmd,&webpq) == NULL || webpq < 0 || webpq > 100) {
+            gaprnt(1,"GXPRINT warning: Invalid webp quality (0-100); lossless webp\n");
+            webpq = -1;
+          }
+        } else {
+          gaprnt(1,"GXPRINT warning: Missing webp quality\n");
+          if (cmd == NULL) break;
+        }
+      }
       /* get background image filename */
       else if (cmpwrd("-b",cmd)) {
         com=nxtwrd(com);
@@ -692,8 +711,11 @@ FILE *pdefid=NULL;
       for (pos=len; pos>=0; pos--) if (*(cc+pos)=='.') break;
       len = len-pos;
       if (pos>0) {
-	for (i=0;i<len;i++) ext[i] = *(cc+pos+i); 
+	if (len > 9) len = 9;           /* ext[10] */
+	for (i=0;i<len;i++) ext[i] = *(cc+pos+i);
+	ext[len] = '\0';
 	lowcas (ext);
+	if (!strncmp(ext, ".webp",5)) fmtflg = 8;
 	if (!strncmp(ext, ".eps",4)) fmtflg = 1;
 	if (!strncmp(ext, ".ps" ,3)) fmtflg = 2;
 	if (!strncmp(ext, ".pdf",4)) fmtflg = 3;
@@ -737,6 +759,39 @@ FILE *pdefid=NULL;
       if (fmtflg==1 || fmtflg==2 || fmtflg==3) border = 0.15625;
     }
 
+    /* -crop and webp (ARPAL): only for images, and only with a printing
+       plug-in that has gxpopts (Cairo); the crop area is the plot area of
+       the last plot, from virtual to real page inches */
+    if (cropflg && fmtflg>=1 && fmtflg<=4) {
+      snprintf(pout,1255,"GXPRINT Warning: -crop is only for images and will be ignored for the %s format\n",
+	       formats[fmtflg-1]);
+      gaprnt (1,pout);
+      cropflg = 0;
+    }
+    if ((cropflg || fmtflg==8) && psubs->gxpopts==NULL) {
+      gaprnt (0,"GXPRINT error: -crop and webp need the Cairo printing plug-in\n");
+      retcod = 1;
+      goto retrn;
+    }
+    if (psubs->gxpopts) {
+      cx1 = -1.0; cx2 = -1.0; cy1 = -1.0; cy2 = -1.0;
+      if (cropflg) {
+	if (pcm->lastgx == 0 || pcm->xsiz2 <= pcm->xsiz1 || pcm->ysiz2 <= pcm->ysiz1) {
+	  gaprnt (0,"GXPRINT error: -crop: no plot area (nothing plotted since the last clear)\n");
+	  retcod = 1;
+	  goto retrn;
+	}
+	/* gxvcon: virtual page -> real page (its comment in gxsubs.c says the opposite) */
+	gxvcon (pcm->xsiz1, pcm->ysiz1, &cx1, &cy1);
+	gxvcon (pcm->xsiz2, pcm->ysiz2, &cx2, &cy2);
+      }
+      if (psubs->gxpopts (cx1, cx2, cy1, cy2, (fmtflg==8) ? webpq : -2)) {
+	gaprnt (0,"GXPRINT error: webp output is not available in this build (no libwebp)\n");
+	retcod = 1;
+	goto retrn;
+      }
+    }
+
     /* Create the hardcopy output */
     rc = psubs->gxprint (cc,xin,yin,bwin,fmtflg,bgImage,fgImage,tcolor,border);
     if (rc==1)  gaprnt (0,"GXPRINT error: something went wrong during rendering of the output file\n");
@@ -750,6 +805,7 @@ FILE *pdefid=NULL;
     if (rc==9)  gaprnt (0,"GXPRINT error: unsupported output format\n");
     if (rc==10) gaprnt (0,"GXPRINT error: background image must be the same size as output\n");
     if (rc==11) gaprnt (0,"GXPRINT error: foreground image must be the same size as output\n");
+    if (rc==12) gaprnt (0,"GXPRINT error: -crop: the plot area is outside the image\n");
     if (rc) retcod = 1;
     else {
       retcod = 0;

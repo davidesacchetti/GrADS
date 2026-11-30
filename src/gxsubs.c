@@ -270,8 +270,11 @@ gaint gxload(char *gxdopt, char *gxpopt) {
   if ((err=dlerror())!=NULL) {printf("Error in gxload: %s\n",err); return(1);}
   psubs.gxpch    = dlsym(phandle,"gxpch");    
   if ((err=dlerror())!=NULL) {printf("Error in gxload: %s\n",err); return(1);}
-  psubs.gxpqchl  = dlsym(phandle,"gxpqchl");  
+  psubs.gxpqchl  = dlsym(phandle,"gxpqchl");
   if ((err=dlerror())!=NULL) {printf("Error in gxload: %s\n",err); return(1);}
+  /* optional entry: gxprint -crop and webp (printing plug-ins without it: NULL) */
+  psubs.gxpopts  = dlsym(phandle,"gxpopts");
+  if (dlerror()!=NULL) psubs.gxpopts = NULL;
   
   /* get pointers to the display (hardware) subroutines, some are needed even in batch mode */
   dsubs.gxdcfg   = dlsym(dhandle,"gxdcfg");

@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <stdint.h>
 
 #include <cairo.h>
 #include <cairo-ps.h>
@@ -26,6 +27,17 @@
 #include "gatypes.h"
 #include "gx.h"
 #include "gxC.h"
+
+#if USEWEBP == 1
+#include <webp/encode.h>
+#endif
+
+/* gxprint options for the next image (ARPAL, set by gxChopts): crop area in
+   page inches and webp quality (-2 png, -1 webp lossless, 0-100 lossy) */
+static gaint hcropflg=0;
+static gadouble hcrop[4];
+static gaint hwebpq=-2;
+static gaint gxCwrimg (char *);
 
 #define SX 800                              /* default X dimension of the image output */
 
@@ -419,8 +431,8 @@ gaint bgwidth,bgheight,len;
 /* End the hardcopy drawing and reset drawing to the interactive/batch surface */
 
 gaint gxChend (char *fname, gaint fmtflg, char *fgImage) {
-gaint fgwidth,fgheight,len,status;
-cairo_surface_t *sfc2=NULL;     /* Surface for fgImage */   
+gaint fgwidth,fgheight,len,status,irc=0;
+cairo_surface_t *sfc2=NULL;     /* Surface for fgImage */
 
   gxCflush(1);         /* finish drawing */
   
@@ -481,8 +493,13 @@ cairo_surface_t *sfc2=NULL;     /* Surface for fgImage */
   /* dump everything to hardcopy output, finish and destroy the surface */
   cairo_surface_show_page (surface);
   if (fmtflg==5) {
-    cairo_surface_write_to_png (surface, fname);  /* for image (png) output only */
+    if (hcropflg || hwebpq>=-1)
+      irc = gxCwrimg (fname);       /* cropped and/or webp (ARPAL) */
+    else
+      cairo_surface_write_to_png (surface, fname);  /* for image (png) output only */
   }
+  hcropflg = 0;         /* gxprint options hold for one image */
+  hwebpq = -2;
   cairo_destroy(cr);
   cairo_surface_finish(surface);
   cairo_surface_destroy(surface);
@@ -514,7 +531,113 @@ cairo_surface_t *sfc2=NULL;     /* Surface for fgImage */
   xscl = (gadouble)(width)/xsize;
   yscl = (gadouble)(height)/ysize;
 
+  return (irc);
+}
+
+
+/* gxprint options for the next image (ARPAL): crop area in page inches
+   (x1<0: no crop) and webp quality (-2 png, -1 webp lossless, 0-100 lossy).
+   Returns 1 if webp is asked for and this build has no libwebp. */
+
+gaint gxChopts (gadouble x1, gadouble x2, gadouble y1, gadouble y2, gaint webpq) {
+  hcropflg = 0;
+  if (x1 >= 0.0 && x2 > x1 && y2 > y1) {
+    hcropflg = 1;
+    hcrop[0] = x1; hcrop[1] = x2;
+    hcrop[2] = y1; hcrop[3] = y2;
+  }
+  hwebpq = webpq;
+  if (hwebpq > 100) hwebpq = 100;
+#if USEWEBP != 1
+  if (hwebpq >= -1) { hwebpq = -2; hcropflg = 0; return (1); }
+#endif
   return (0);
+}
+
+/* Write the hardcopy image surface, cropped to the gxChopts area if one was
+   set, as png or webp. Crop area: page inches to pixels, rounded outwards so
+   that the frame of the plot area is kept. Returns 0, 2 (output error),
+   9 (webp not available) or 12 (crop area outside the image). */
+
+static gaint gxCwrimg (char *fname) {
+unsigned char *data,*rgba,*out=NULL;
+gaint stride,x0,x1,y0,y1,w,h,i,j,rc=0;
+uint32_t p,a,r,g,b;
+cairo_format_t fmt;
+cairo_surface_t *sub;
+size_t size;
+FILE *fp;
+
+  cairo_surface_flush (surface);
+  data = cairo_image_surface_get_data (surface);
+  stride = cairo_image_surface_get_stride (surface);
+  fmt = cairo_image_surface_get_format (surface);
+  if (data==NULL || (fmt!=CAIRO_FORMAT_ARGB32 && fmt!=CAIRO_FORMAT_RGB24)) return (2);
+  x0 = 0; x1 = width;
+  y0 = 0; y1 = height;
+  if (hcropflg) {
+    x0 = (gaint)floor(hcrop[0]*xscl);
+    x1 = (gaint)ceil(hcrop[1]*xscl) + 1;
+    y0 = (gaint)floor((ysize-hcrop[3])*yscl);
+    y1 = (gaint)ceil((ysize-hcrop[2])*yscl) + 1;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > width)  x1 = width;
+    if (y1 > height) y1 = height;
+    if (x1-x0 < 1 || y1-y0 < 1) return (12);
+  }
+  w = x1-x0;
+  h = y1-y0;
+  data += (size_t)y0*stride + (size_t)x0*4;
+
+  if (hwebpq < -1) {
+    /* png: a surface on the same pixels, with the same stride */
+    sub = cairo_image_surface_create_for_data (data, fmt, w, h, stride);
+    if (cairo_surface_write_to_png (sub, fname) != CAIRO_STATUS_SUCCESS) rc = 2;
+    cairo_surface_destroy (sub);
+    return (rc);
+  }
+
+#if USEWEBP == 1
+  /* webp: cairo pixels are native-endian 32 bit premultiplied ARGB; libwebp
+     wants RGBA bytes, not premultiplied */
+  rgba = (unsigned char *)malloc ((size_t)w*h*4);
+  if (rgba==NULL) return (2);
+  for (j=0; j<h; j++) {
+    for (i=0; i<w; i++) {
+      p = *((uint32_t *)(data + (size_t)j*stride) + i);
+      a = (fmt==CAIRO_FORMAT_RGB24) ? 255 : (p >> 24);
+      r = (p >> 16) & 255;
+      g = (p >> 8) & 255;
+      b = p & 255;
+      if (a > 0 && a < 255) {
+        r = (r*255 + a/2) / a;
+        g = (g*255 + a/2) / a;
+        b = (b*255 + a/2) / a;
+      }
+      rgba[((size_t)j*w+i)*4+0] = (unsigned char)(r > 255 ? 255 : r);
+      rgba[((size_t)j*w+i)*4+1] = (unsigned char)(g > 255 ? 255 : g);
+      rgba[((size_t)j*w+i)*4+2] = (unsigned char)(b > 255 ? 255 : b);
+      rgba[((size_t)j*w+i)*4+3] = (unsigned char)a;
+    }
+  }
+  if (hwebpq < 0)
+    size = WebPEncodeLosslessRGBA (rgba, w, h, w*4, &out);
+  else
+    size = WebPEncodeRGBA (rgba, w, h, w*4, (float)hwebpq, &out);
+  free (rgba);
+  if (size==0 || out==NULL) return (2);
+  fp = fopen (fname, "wb");
+  if (fp==NULL) rc = 2;
+  else {
+    if (fwrite (out, 1, size, fp) != size) rc = 2;
+    if (fclose (fp) != 0) rc = 2;
+  }
+  WebPFree (out);
+  return (rc);
+#else
+  return (9);
+#endif
 }
 
 

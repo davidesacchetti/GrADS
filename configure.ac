@@ -632,6 +632,22 @@ else
   AC_SUBST(cairo_libs)
 fi
 
+# * * * WebP (optional, ARPAL): gxprint of .webp images with the Cairo plug-in * * *
+use_webp=no
+webp_libs=
+if test "$use_cairo" = "yes" ; then
+  AC_CHECK_HEADER([webp/encode.h],
+    [ AC_CHECK_LIB([webp], [WebPEncodeLosslessRGBA],
+      [ use_webp=yes
+        webp_libs=-lwebp ]) ])
+fi
+if test "$use_webp" = "yes" ; then
+  AC_DEFINE(USEWEBP, 1, [Enable webp output in gxprint])
+else
+  AC_DEFINE(USEWEBP, 0, [Disable webp output in gxprint])
+fi
+AC_SUBST(webp_libs)
+
 
 # * * * HDF5 * * *
 echo 
@@ -996,7 +1012,12 @@ if test "$use_cairo" = "yes" ; then
    echo "  |  + CAIRO enabled              |"
 else
    echo "  |  - CAIRO disabled             |"
-fi 
+fi
+if test "$use_webp" = "yes" ; then
+   echo "  |  + WEBP enabled               |"
+else
+   echo "  |  - WEBP disabled              |"
+fi
 if test "$use_grib2" = "yes" ; then
    echo "  |  + GRIB2 enabled              |"
 else

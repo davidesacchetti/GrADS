@@ -118,13 +118,13 @@ libgxdX11_la_LDFLAGS = -version-info $(LIBGX_VERSION)
 # print with Cairo
 libgxpCairo_la_CPPFLAGS = -I. $(cairo_inc)
 #-I$(SUPPLIBS)/include -I$(SUPPLIBS)/include/cairo -I$(SUPPLIBS)/include/freetype2
-libgxpCairo_la_LIBADD = $(LDADD) $(cairo_libs)
+libgxpCairo_la_LIBADD = $(LDADD) $(cairo_libs) $(webp_libs)
 libgxpCairo_la_LDFLAGS = -version-info $(LIBGX_VERSION)
 
 ## display X11 with Cairo 
 libgxdCairo_la_CPPFLAGS = -I. $(cairo_inc)
 #-I$(SUPPLIBS)/include -I$(SUPPLIBS)/include/cairo -I$(SUPPLIBS)/include/freetype2
-libgxdCairo_la_LIBADD = $(X11_ldadd) $(LDADD) $(cairo_libs)
+libgxdCairo_la_LIBADD = $(X11_ldadd) $(LDADD) $(cairo_libs) $(webp_libs)
 libgxdCairo_la_LDFLAGS = -version-info $(LIBGX_VERSION)
 
 ## dummy (for display and print)

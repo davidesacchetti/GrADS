@@ -79,6 +79,17 @@ script redraws a saved screen with something over it. Cairo and X11
 displays, new optional plug-in entry <code>gxdhold</code>. A new drawing
 surface keeps the current color, line width and antialiasing (also in double
 buffer mode).
+<li><b><a href="gradcomdgxprint.html">gxprint -crop</a></b> (2.2.5-24): the
+PNG or WebP image is cut to the plot area of the last plot (the X and Y
+Limits of <code>q gxinfo</code>), frame included, also with
+<code>set vpage</code>; titles, labels and color bars outside it are left out.
+<li><b><a href="gradcomdgxprint.html">gxprint</a> in WebP format</b>
+(2.2.5-24): <code>.webp</code> file name or <code>webp</code> option; lossless
+by default (same pixels as the PNG, usually less than half the size), lossy
+with <code>-q <i>NN</i></code> (quality 0-100). Needs libwebp at build time
+("WEBP enabled" in the configure summary). The Cairo printing plug-in has the
+new optional entry <code>gxpopts</code>; with other printing plug-ins (GD)
+<code>-crop</code> and WebP give an error.
 </ul>
 
 <h3>Functions and commands</h3>

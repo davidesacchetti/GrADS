@@ -52,6 +52,7 @@ void gxCftinit (void);
 void gxCftend (void);
 gaint gxChinit (gadouble, gadouble, gaint, gaint, gaint, char *, gaint, char *, gadouble);
 gaint gxChend (char*, gaint, char *);
+gaint gxChopts (gadouble, gadouble, gadouble, gadouble, gaint);
 void gxCmov (gadouble, gadouble);
 void gxCpattc (gaint);
 void gxCpattrset (gaint);
