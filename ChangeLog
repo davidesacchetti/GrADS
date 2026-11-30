@@ -237,6 +237,26 @@
       image that fits. The optional printing plug-in entry gxpopts has a
       new argument (half width of the frame line).
 
+    Updates and fixes (2026-11-30, release 2.2.5-26):
+    * set gxout grfill: the cells whose color is -1 (set ccols -1, set
+      black, outside set cmin/cmax) are not filled, as with shaded; before
+      they were filled with color 0, the background, covering what was
+      drawn below. A palette of more than 255 colors can so be drawn in
+      blocks, each with -1 below and above its range.
+    * set gxout grfill: with increasing levels the level of each cell is
+      found by bisection, much faster with many levels; same images.
+    * User defined extensions (gaudx.c): a command of 1024 characters or
+      more wrote past the command buffer, on the pointer to the extension
+      table; a later command could crash GrADS (only with GA2UDXT set).
+    * libdvd.gex: new function floor(expr[,div]), integer part rounded
+      down of expr/div.
+    * tif2ctl: without -t the time of TDEF is taken from the name of the
+      file (e.g. 202611271420_x.tif -> 14:20Z27nov2026), then from the
+      TIFF DateTime tag; the bands of RGB(A) images are the variables
+      r, g, b, a (other multi-band files: name_1, name_2, ...); -z N
+      reduces the grid by a factor N (mean of the cells), --res also
+      without reprojection.
+
 2025-11-19 Version 2.2.4
 
     Updates:

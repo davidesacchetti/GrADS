@@ -19,7 +19,7 @@
 
 Name:           grads
 Version:        2.2.5
-Release:        25%{?dist}
+Release:        26%{?dist}
 Summary:        Tool for easy acces, manipulation, and visualization of data
 
 Group:          Applications/Engineering
@@ -155,6 +155,15 @@ cat udpt | sed -e 's|GRADSPREFIX|%{_prefix}|g' > $RPM_BUILD_ROOT%{_datadir}/%{na
 %endif
 
 %changelog
+* Mon Nov 30 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-26
+- grfill: cells of color -1 (set ccols -1, set black, outside cmin/cmax)
+  are not filled, as in shaded; level of each cell found by bisection,
+  much faster with many levels
+- user defined extensions: a command of 1024 characters or more no longer
+  corrupts the extension table (crash of a later command)
+- libdvd.gex: new function floor(expr[,div])
+- tif2ctl: TDEF time from the file name (or the TIFF DateTime tag),
+  variables r g b a for RGB(A) images, reduced grid with -z
 * Mon Nov 30 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-25
 - gxprint -crop: only what is inside the frame (no frame line, no
   background); xNN/yNN give the size of the cut image, proportions kept

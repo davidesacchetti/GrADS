@@ -376,3 +376,33 @@ Aggiornamento del 30 novembre: release 2.2.5-25
 61. release 2.2.5-25
 
 - grads.spec, opengrads.spec: release 25 e voce nel changelog. ChangeLog e readme_dvd.txt aggiornati.
+
+Aggiornamento del 30 novembre: release 2.2.5-26
+
+Nate dalla visualizzazione in GrADS del composito satpy "geocolour" (GeoTIFF RGBA 3700x3000) con una palette di 12x12x12 colori: geocolour.gs passa da 5,7 a 2,2 s a piena risoluzione e a 0,8 s con tif2ctl -z 2.
+
+62. 9c5c47f: comandi lunghi e tabella delle estensioni (src/gaudx.c)
+
+- gaudc copiava il comando con getstr(Com,com_,1024), che scrive il '\0' dopo i caratteri copiati: con un comando di 1024 caratteri o piu' finiva in Com[1024], cioe' sul byte basso del puntatore Udx che nel binario segue Com (0x3ef2c0 + 1024 = 0x3ef6c0). Il comando successivo scorreva la lista delle estensioni da un indirizzo sbagliato e, secondo il contenuto della heap, andava in segmentation fault: set clevs o set ccols con 200 o piu' valori, solo con le estensioni caricate (GA2UDXT). Sotto gdb non si presenta; valgrind indicava la lettura in gaudx_find. Ora la copia e' limitata a sizeof(Com)-1.
+
+63. 6a87347: grfill, colore -1 e bisezione (src/gagx.c)
+
+- Le celle con colore -1 (set ccols -1, set black, fuori da set cmin/cmax) non sono riempite, come in shaded: prima gxcolr(-1) diventava il colore 0 e la cella era riempita con lo sfondo, coprendo quello che c'era sotto. Una palette di piu' di 255 colori (il massimo per comando) si disegna a blocchi, ognuno con -1 sotto e sopra il suo intervallo, senza maskout.
+- Con i livelli crescenti il livello di ogni cella si trova per bisezione invece di scorrerli tutti (fino a 255 confronti per cella a ogni passata); con livelli non crescenti resta la ricerca lineare.
+- Provato: livelli automatici, set clevs, livelli non crescenti, nps: immagini identiche pixel per pixel alla 2.2.5-25; cmin/cmax e set black: 7-9 pixel diversi su sfondo bianco; in sovrapposizione il campo sotto resta visibile. geocolour.gs: disegno da 2,9 a 0,9 s.
+
+64. 83e1280: floor() in libdvd.gex (arpal/gex/libdvd.c, cmi_gex.udxt, doc)
+
+- floor(expr[,div]): parte intera per difetto di expr/div, griglie e stazioni, indefiniti conservati. Senza, quantizzare su n livelli richiedeva n-1 maskout: 0,08 s per banda 3700x3000 invece di circa 0,9.
+- doc: gradfuncfloor.html, functions.html, indexlist.html.
+
+65. 94a1986: tif2ctl (arpal/bin/tif2ctl, doc)
+
+- Senza -t l'istante del TDEF e' la prima data AAAAMMGG[HH[MM]] nel nome del file (separatori - _ T :, date impossibili scartate), poi il tag TIFF DateTime, poi 00z01jan2000; il messaggio dice da dove viene.
+- TIFF RGB(A): variabili r, g, b, a (alpha dagli ExtraSamples), con -v come prefisso; gli altri file a piu' bande <nome>_1, <nome>_2, ... (prima il nome tagliato a 12 caratteri piu' il numero, es. v202611271421, che sembrava un orario).
+- -z N: griglia ridotta di un fattore N con gdal_translate -outsize -r average; --res anche senza riproiezione; -r di default near per gdalwarp e average per la riduzione.
+- doc: gradutiltif2ctl.html, arpal.html.
+
+66. release 2.2.5-26
+
+- grads.spec, opengrads.spec: release 26 e voce nel changelog. ChangeLog, changelog_2.2.5.txt, riepilogo_modifiche.txt e readme_dvd.txt aggiornati.

@@ -26,7 +26,9 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
   e riletti in altre sessioni; 'screen show' si adatta al ridimensionamento
   della finestra. (2.2.5-8)
 - 'set gxout grfill' 3-5 volte piu' veloce su griglie grandi, immagine
-  identica. (2.2.5-8)
+  identica. (2.2.5-8) Livello delle celle per bisezione, molto piu' veloce
+  con molti livelli; il colore -1 (set ccols, set black, cmin/cmax) non
+  riempie invece di riempire con lo sfondo. (2.2.5-26)
 - screen save/show su pixmap del server X: con ssh -X lo screen show non
   manda piu' l'immagine in rete (skew continuo lento su mmm-dev). (2.2.5-13)
 - Double buffer (dbuff/swap): niente perdita di memoria a ogni swap
@@ -81,7 +83,13 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
 - Compilazione con g2clib 1.6.0.
 - tif2ctl: descrittore GrADS per i GeoTIFF; il ctl punta al .tif se non e'
   compresso ed e' geografico (FILEHEADER, yrev), altrimenti converte con
-  GDAL in un .bin. (2.2.5-13)
+  GDAL in un .bin. (2.2.5-13) Istante dal nome del file senza -t, variabili
+  r g b a per le immagini RGB(A), griglia ridotta con -z. (2.2.5-26)
+- Estensioni ARPAL (libdvd.gex): floor(expr[,div]), parte intera per
+  difetto. (2.2.5-26)
+- Comandi di 1024 caratteri o piu' con le estensioni caricate: non
+  corrompono piu' la tabella delle estensioni (crash al comando
+  successivo, gaudx.c). (2.2.5-26)
 - Documentazione (doc/): pagina arpal.html con tutte le aggiunte, pagine di
   bilin/bicub e tif2ctl, collect/coll2gr, q config, swap/dbuff, widget su
   Cairo. (2.2.5-13)
@@ -109,7 +117,7 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
   rpmbuild -ba opengrads.spec --define "__install_path /opt/grads" \
        --define "module_dir /usr/share/Modules/modulefiles"
   (opengrads.spec compila anche le estensioni ARPAL; grads.spec no)
-- Release in uso: 2.2.5-13.
+- Release in uso: 2.2.5-26.
 
 
 5. GRADSPY (repository separato /opt/other/gradspy)
