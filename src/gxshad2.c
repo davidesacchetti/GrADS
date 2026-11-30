@@ -483,6 +483,7 @@ gadouble v1,v2,v3,v4;
             *(s1flg+jj*is+ig) += 10;
             *(s3flg+jj*is+ig-1) += 10; 
             jj++;
+            if (jj>=js-1) break;   /* last row: its side flags are not set (the loop ends anyway) */
             if (! *(pflg+jj*is+ig) ) break;
             if (*(s1flg+jj*is+ig)>9) break;
             if (*(s3flg+jj*is+ig-1)>9) break; 
