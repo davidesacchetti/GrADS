@@ -123,7 +123,11 @@ int gaudc (char *com_) {
   if ( !com_ ) return -1;
 
   /* Check for all spaces */
-  getstr(com=Com,com_,1024); /* handles blank line */
+  /* at most sizeof(Com)-1 characters: getstr adds the '\0' after them.
+     ARPAL 2.2.5-26: with 1024 a command of 1024 characters or more wrote
+     the '\0' past Com, on the low byte of the Udx pointer that follows it
+     in memory, and the next command crashed walking the extension table */
+  getstr(com=Com,com_,sizeof(Com)-1); /* handles blank line */
   if ( strlen(com)==0 ) return -1;
 
   /* case insensitive version of input string */
