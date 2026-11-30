@@ -18,7 +18,7 @@
 #
 Name:           grads
 Version:        2.2.5
-Release:        23%{?dist}
+Release:        24%{?dist}
 Summary:        Tool for easy acces, manipulation, and visualization of data
 
 Group:          Applications/Engineering
@@ -191,6 +191,11 @@ cat udpt | sed -e 's|GRADSPREFIX|%{_prefix}|g' > $RPM_BUILD_ROOT%{_datadir}/%{na
 %endif
 
 %changelog
+* Mon Nov 30 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-24
+- gxprint -crop: image cut to the plot area of the last plot
+- gxprint in WebP format (lossless, or lossy with -q); BuildRequires
+  libwebp-devel
+- shaded plots: no read of uninitialized side flags (valgrind)
 * Fri Nov 27 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-23
 - reads of uninitialized memory found by valgrind: attributes read
   from netCDF/HDF files ('q attr'), UNDEF attribute name in descriptor

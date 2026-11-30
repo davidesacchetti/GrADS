@@ -214,6 +214,20 @@
     * Scripts: cmpch compares from the first character, so a script line
       shorter than the keyword ("return(" ...) is not read past its end.
 
+    Updates (2026-11-30, release 2.2.5-24):
+    * gxprint -crop: PNG and WebP images cut to the plot area of the last
+      plot (X and Y Limits of 'q gxinfo'), frame included, also with
+      'set vpage'. Ignored with a warning for the vector formats; an
+      error when nothing has been plotted since the last clear.
+    * gxprint in WebP format: '.webp' file name or 'webp' option, lossless
+      by default (same pixels as the PNG), lossy with '-q NN' (quality
+      0-100). Built when libwebp is found (configure summary "WEBP
+      enabled"). The Cairo printing plug-in has the new optional entry
+      gxpopts; with other printing plug-ins (GD) -crop and WebP give an
+      error.
+    * Shaded plots (gxshad2.c): the side flags of the last grid row,
+      never initialized, are no longer read (valgrind); same images.
+
 2025-11-19 Version 2.2.4
 
     Updates:

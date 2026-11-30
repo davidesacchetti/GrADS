@@ -342,3 +342,23 @@ Aggiornamento del 27 novembre: release 2.2.5-23
 56. release 2.2.5-23
 
 - grads.spec, opengrads.spec: release 23 e voce nel changelog. ChangeLog e readme_dvd.txt aggiornati.
+
+Aggiornamento del 30 novembre: release 2.2.5-24
+
+57. b193a0a: gxprint -crop e formato webp (src/gauser.c, gx.h, gxsubs.c, gxprint.c, gxC.c, configure.ac, src/Makefile.am, doc)
+
+- -crop: l'immagine PNG o WebP e' tagliata alla plot area dell'ultimo grafico (X e Y Limits di q gxinfo), frame compreso, anche con set vpage (pagina virtuale -> reale con gxvcon; il commento di gxppvp in gxsubs.c ha la direzione scambiata). Con i formati vettoriali e' ignorata con un avviso; dopo clear o reinit, senza niente disegnato, da' errore.
+- webp: estensione .webp o opzione webp; lossless di default, lossy con -q NN (0-100). Il taglio usa i pixel della superficie Cairo senza copie; per il webp ARGB premoltiplicato -> RGBA e WebPEncodeLosslessRGBA / WebPEncodeRGBA.
+- Nuovo punto d'ingresso facoltativo gxpopts del plug-in di stampa (come gxdcurs/gxdhold per il display): la firma di gxprint non cambia; con il plug-in GD -crop e webp danno errore.
+- configure.ac: libwebp facoltativa (USEWEBP, webp_libs, "WEBP enabled"), linkata nei due plug-in Cairo; spec: BuildRequires libwebp-devel.
+- gauser.c: l'estensione del nome del file era copiata in ext[10] senza limite ne' terminatore.
+- doc: gradcomdgxprint.html (opzioni, note, esempi), arpal.html.
+- Provato: PNG tagliato identico alla stessa zona dell'immagine intera, anche con set vpage su un quarto di pagina; webp lossless identico al PNG (anche con -t 0) e grande il 42% (40 KB contro 94 KB); webp -q 85 piu' grande del lossless sulle campiture; finestra interattiva Cairo; -h GD: errore chiaro; valgrind senza errori nel codice nuovo.
+
+58. e5aec7b: gxshad2.c, lettura di flag non inizializzati
+
+- Nel ciclo dei bordi interni delle campiture, dopo jj++ si leggevano s1flg/s3flg dell'ultima riga della griglia, mai inizializzati (valgrind, gxshad2.c:487). Il ciclo terminava comunque li': ora si ferma prima di leggere. Immagini identiche byte per byte, valgrind senza errori.
+
+59. release 2.2.5-24
+
+- grads.spec, opengrads.spec: release 24 e voce nel changelog. ChangeLog e readme_dvd.txt aggiornati.
