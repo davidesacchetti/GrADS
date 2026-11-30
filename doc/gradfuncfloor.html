@@ -1,0 +1,72 @@
+<!--ARPAL addition to the GrADS 2.2.5 documentation (libdvd.gex extension).-->
+
+<html>
+<head>
+<title>GrADS Functions: floor</title>
+<link href="GrADS.css" rel="stylesheet" type="text/css">
+<style type="text/css">
+.red {
+	color: #900;
+}
+</style>
+</head>
+<body text="#000000" bgcolor="e0f0ff">
+
+<h2><b>floor()</b></h2>
+<p>
+This function returns the integer part, rounded down, of an expression,
+optionally divided by a number. The syntax is:
+
+<p>
+<ul>
+<code>floor(<i>expr</i>)</code><br>
+<code>floor(<i>expr</i>, <i>div</i>)</code>
+</ul>
+<p>
+<ul>
+<code><i>expr</i>&nbsp;&nbsp;&nbsp;&nbsp;</code> any valid GrADS expression, grid or station data<br>
+<code><i>div</i>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</code> a non zero number (default 1): the result is the integer part of <code><i>expr</i>/<i>div</i></code><br>
+</ul>
+
+<p>
+<h3>Usage Notes</h3>
+<p>
+<ol>
+<li>This function is an ARPAL extension in the <code>libdvd.gex</code>
+library (<span class="red">GrADS 2.2.5-26</span>). It is available when the
+ARPAL extensions are installed and listed in the user defined extension
+table (environment variable <code>GA2UDXT</code>, set by the
+<code>grads/2.2.5</code> module).
+
+<p>
+<li>Undefined values stay undefined. Negative values are rounded down:
+<code>floor(-2.5)</code> is -3.
+
+<p>
+<li>GrADS has no built-in function for the integer part: without
+<code>floor</code>, quantizing a field on <i>n</i> levels needs
+<i>n</i>-1 <code>maskout</code> and <code>const</code> operations.
+<code>floor(<i>expr</i>,<i>div</i>)</code> does it in one pass over the
+grid, without the intermediate grid of the division.
+</ol>
+
+<p>
+<h3>Examples</h3>
+<p>
+<ol>
+<li>Classes of 5 mm of precipitation (0 for 0-5 mm, 1 for 5-10 mm, ...):
+<pre>
+d floor(prec,5)
+</pre>
+
+<li>The bands of an RGB image (<code>r</code>, <code>g</code>,
+<code>b</code>, 0-255, as written by <a href="gradutiltif2ctl.html">tif2ctl</a>)
+combined in one color index of a palette of 12x12x12 colors, defined with
+<a href="gradcomdsetrgb.html">set rgb</a> from color 16:
+<pre>
+define idx = 16 + floor(r,256/12)*144 + floor(g,256/12)*12 + floor(b,256/12)
+</pre>
+</ol>
+
+</body>
+</html>

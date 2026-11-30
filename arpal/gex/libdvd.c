@@ -40,6 +40,7 @@ gaint ffDVDshift (struct gafunc *pfc, struct gastat *pst);
 gaint ffDVDtimeShift (struct gafunc *pfc, struct gastat *pst);
 gaint ffDVDbilin (struct gafunc *pfc, struct gastat *pst);
 gaint ffDVDbicub (struct gafunc *pfc, struct gastat *pst);
+gaint ffDVDfloor (struct gafunc *pfc, struct gastat *pst);
 
 /* prototyping */
 int DVDfindOffset(gadouble, gadouble, gadouble);
@@ -749,6 +750,56 @@ gaint ffDVDbicub (struct gafunc *pfc, struct gastat *pst) {
 
 /* -------------------------------------------------------- */
 /*
+  dvd - floor(expr[,div]): parte intera per difetto di expr/div (div
+  default 1), punto per punto; gli indefiniti restano indefiniti.
+  GrADS non ha una funzione di parte intera: con le sole maskout servono
+  n-1 confronti per quantizzare su n livelli (es. le bande RGB di
+  un'immagine in un indice di palette, vedi geocolour.gs).
+  ARPAL 2.2.5-26
+*/
+gaint ffDVDfloor (struct gafunc *pfc, struct gastat *pst) {
+  gaint rc, k, nn;
+  gadouble div = 1.0, *gr;
+  char *gru;
+  struct gagrid *pgr;
+  struct gastn *stn;
+  struct garpt *rpt;
+
+  if (pfc->argnum<1 || pfc->argnum>2) {
+    gaprnt (0,"Error from floor: floor(expr[,div]) expects 1 or 2 arguments\n");
+    return (1);
+  }
+  if (pfc->argnum==2) {
+    if (getdbl(pfc->argpnt[1],&div)==NULL || div==0.0) {
+      gaprnt (0,"Error from floor: the 2nd argument must be a non-zero number\n");
+      return (1);
+    }
+  }
+  rc = gaexpr(pfc->argpnt[0],pst);
+  if (rc) return (rc);
+  if (pst->type==1) {
+    pgr = pst->result.pgr;
+    nn = pgr->isiz * pgr->jsiz;
+    gr  = pgr->grid;
+    gru = pgr->umask;
+    if (div==1.0) {
+      for (k=0; k<nn; k++) if (gru[k]) gr[k] = floor(gr[k]);
+    } else {
+      for (k=0; k<nn; k++) if (gru[k]) gr[k] = floor(gr[k]/div);
+    }
+  } else {
+    stn = pst->result.stn;
+    rpt = stn->rpt;
+    while (rpt!=NULL) {
+      if (rpt->umask) rpt->val = floor(rpt->val/div);
+      rpt = rpt->rpt;
+    }
+  }
+  return (0);
+}
+
+/* -------------------------------------------------------- */
+/*
   dvd - funzione di collegamento tra grads e questa libreria
 */
 int f_dvd (struct gafunc *pfc, struct gastat *pst) {
@@ -762,6 +813,7 @@ int f_dvd (struct gafunc *pfc, struct gastat *pst) {
      else if ( strcmp ( "tshift" , name) == 0 ) rc = ffDVDtimeShift ( pfc, pst );
      else if ( strcmp ( "bilin" , name) == 0 ) rc = ffDVDbilin ( pfc, pst );
      else if ( strcmp ( "bicub" , name) == 0 ) rc = ffDVDbicub ( pfc, pst );
+     else if ( strcmp ( "floor" , name) == 0 ) rc = ffDVDfloor ( pfc, pst );
      else {
        sprintf(pout,"Function '%s' not found in libdvd!\n" , name);
        gaprnt(0,pout);
