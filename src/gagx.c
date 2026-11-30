@@ -6973,11 +6973,17 @@ void gaacly (gadouble xin, gadouble yin, gadouble *xout, gadouble *yout) {
    (much faster on large grids). With rect set the cells of a row form a
    rectangle on the page (latlon and scaled projections, non-map plots), and
    four corners are enough; otherwise the polygon follows the edges of all
-   the cells of the run. */
+   the cells of the run.
+   ARPAL 2.2.5-26: the level of a cell is found by bisection when the levels
+   are increasing (they are: clevs must be, the automatic ones are), instead
+   of scanning them all, much faster with many levels (up to 255). Cells
+   whose color is -1 (set black, outside cmin/cmax, or -1 in set ccols) are
+   not filled, as in shaded: before they were filled with color 0, covering
+   what was drawn below. */
 
 void gagfil (gadouble *r, gaint is, gaint js, gadouble *vs, gaint *clrs, gaint lvs, char *ru, gaint rect) {
 gadouble x,y,*v,*xy;
-gaint i,j,k,i0,ii,n,c0,*cls;
+gaint i,j,k,i0,ii,n,c0,*cls,lo,hi,mid,sorted;
 char *vu;
 
   cls = (gaint *)malloc(sizeof(gaint)*is);
@@ -6988,20 +6994,33 @@ char *vu;
     if (xy) free(xy);
     return;
   }
+  sorted = 1;
+  for (k=0; k<lvs-1; k++) if (!(*(vs+k)<*(vs+k+1))) { sorted = 0; break; }
   v = r;
   vu = ru;
   for (j=1; j<=js; j++) {
-    /* color index of each cell of the row, -1 if undefined */
+    /* level of each cell of the row, -1 if undefined or not to be filled:
+       k such that vs[k] < v <= vs[k+1], otherwise the last one (lvs-1) */
     for (i=0; i<is; i++) {
       if (*vu == 0) *(cls+i) = -1;
-      else {
-        *(cls+i) = lvs-1;
-        for (k=0; k<lvs-1; k++) {
-          if (*v>*(vs+k) && *v<=*(vs+k+1)) {
-            *(cls+i) = k;
-            break;
+      else if (sorted) {
+        if (lvs<2 || *v<=*vs || *v>*(vs+lvs-1)) k = lvs-1;
+        else {
+          lo = 0; hi = lvs-1;            /* vs[lo] < v <= vs[hi] */
+          while (hi-lo>1) {
+            mid = (lo+hi)/2;
+            if (*v>*(vs+mid)) lo = mid;
+            else hi = mid;
           }
+          k = lo;
         }
+        *(cls+i) = (*(clrs+k)<0) ? -1 : k;
+      } else {
+        k = lvs-1;
+        for (ii=0; ii<lvs-1; ii++) {
+          if (*v>*(vs+ii) && *v<=*(vs+ii+1)) { k = ii; break; }
+        }
+        *(cls+i) = (*(clrs+k)<0) ? -1 : k;
       }
       v++; vu++;
     }
