@@ -16,10 +16,17 @@
 # I tag TIFF/GeoTIFF sono letti con la sola libreria standard di python:
 # GDAL serve solo per le conversioni.
 #
+# Se non e' dato -t, l'istante del TDEF e' ricavato dal nome del file
+# (es. 202611271420_geocolour.tif -> 14:20Z27nov2026) o, in mancanza, dal tag
+# TIFF DateTime. Le bande di un TIFF RGB(A) diventano le variabili r, g, b, a.
+# Con -z N (o --res) la griglia e' ridotta di un fattore N, per avere mappe
+# piu' veloci da disegnare.
+#
 # uso: tif2ctl [opzioni] file.tif [file.ctl]
 #      tif2ctl -h  per l'elenco delle opzioni
 # -----------------------------------------------------------------------------
 import argparse
+import datetime
 import os
 import re
 import shutil
@@ -134,6 +141,9 @@ def tiff_info(path):
         'offsets': tags.get(273), 'counts': tags.get(279),
         'nodata': None, 'geo': None, 'geographic': False,
         'transform': 34264 in tags,
+        'photometric': t1(262),
+        'extrasamples': tags.get(338, []),
+        'datetime': tags.get(306),
     }
     nd = tags.get(42113)  # GDAL_NODATA, testo
     if nd is not None:
@@ -205,14 +215,24 @@ def convert(tif, info, out, args):
     if reproject:
         need('gdalwarp')
         cmd = ['gdalwarp', '-overwrite', '-of', 'ENVI', '-co', 'INTERLEAVE=BSQ',
-               '-t_srs', args.t_srs or 'EPSG:4326', '-r', args.resampling,
+               '-t_srs', args.t_srs or 'EPSG:4326', '-r', args.resampling or 'near',
                '-dstnodata', str(info['nodata'] if info['nodata'] is not None
                                  else UNDEF_DEFAULT)]
         if args.res:
             cmd += ['-tr', str(args.res), str(args.res)]
+        elif args.zoom > 1:
+            die('-z non si usa con la riproiezione: usa --res')
     else:
         need('gdal_translate')
         cmd = ['gdal_translate', '-of', 'ENVI', '-co', 'INTERLEAVE=BSQ']
+        # griglia ridotta: di default media dei pixel, come le overview
+        if args.res:
+            cmd += ['-tr', str(args.res), str(args.res)]
+        elif args.zoom > 1:
+            cmd += ['-outsize', str(max(1, round(info['nx'] / args.zoom))),
+                    str(max(1, round(info['ny'] / args.zoom)))]
+        if args.res or args.zoom > 1:
+            cmd += ['-r', args.resampling or 'average']
     if ot:
         cmd += ['-ot', ot]
     cmd += ['-q', tif, out]
@@ -249,7 +269,72 @@ def convert(tif, info, out, args):
         pass
     return {'byteorder': bo, 'nx': nx, 'ny': ny, 'nb': len(js['bands']),
             'bits': bits, 'sfmt': sfmt, 'nodata': nodata,
-            'geo': (gt[0], gt[1], gt[3], -gt[5]), 'header': 0}
+            'geo': (gt[0], gt[1], gt[3], -gt[5]), 'header': 0,
+            'photometric': info['photometric'],
+            'extrasamples': info['extrasamples']}
+
+
+def band_names(info, nb, var):
+    """Nomi e descrizioni delle variabili, una per banda.
+
+    TIFF RGB (PhotometricInterpretation=2): r, g, b e, per gli ExtraSamples
+    di tipo alpha, a; con -v il nome dato fa da prefisso. Altrimenti
+    <var>_1, <var>_2, ..."""
+    if info.get('photometric') == 2 and nb >= 3:
+        pre = var or ''
+        out = [(pre + 'r', 'rosso'), (pre + 'g', 'verde'), (pre + 'b', 'blu')]
+        extra = info.get('extrasamples') or []
+        for b in range(3, nb):
+            es = extra[b - 3] if b - 3 < len(extra) else 0
+            if es in (1, 2) and not any(n == pre + 'a' for n, _ in out):
+                out.append((pre + 'a', 'alpha (0 = trasparente)'))
+            else:
+                out.append((pre + 'x%d' % (b + 1), 'banda %d' % (b + 1)))
+        return [(n[:15], d) for n, d in out]
+    var = var or 'band'
+    out = []
+    for b in range(nb):
+        suf = '_%d' % (b + 1)
+        out.append((var[:15 - len(suf)] + suf, 'banda %d' % (b + 1)))
+    return out
+
+
+MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun',
+          'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+
+# data nel nome del file: AAAAMMGG con eventuali separatori -_ e, a seguire,
+# l'ora HH[MM[SS]] separata da nulla, T, _ o - (e : tra ore e minuti)
+DATE_RE = re.compile(r'(?<!\d)((?:19|20)\d\d)[-_]?(\d\d)[-_]?(\d\d)'
+                     r'(?:[T_-]?(\d\d)(?::?(\d\d))?(?::?(\d\d))?)?(?!\d)')
+
+
+def grads_time(t):
+    return '%02d:%02dZ%02d%s%04d' % (t.hour, t.minute, t.day,
+                                    MONTHS[t.month - 1], t.year)
+
+
+def time_from_name(path):
+    """Istante ricavato dal nome del file, o None."""
+    name = os.path.basename(path)
+    for m in DATE_RE.finditer(name):
+        y, mo, d, h, mi, _ = m.groups()
+        try:
+            return datetime.datetime(int(y), int(mo), int(d),
+                                     int(h or 0), int(mi or 0))
+        except ValueError:
+            continue
+    return None
+
+
+def time_from_tag(info):
+    """Istante dal tag TIFF DateTime ("AAAA:MM:GG HH:MM:SS"), o None."""
+    v = info.get('datetime')
+    if not isinstance(v, str):
+        return None
+    try:
+        return datetime.datetime.strptime(v.strip()[:19], '%Y:%m:%d %H:%M:%S')
+    except ValueError:
+        return None
 
 
 def fmtnum(x):
@@ -295,8 +380,8 @@ def write_ctl(ctl, dset, d, args, title):
               'TDEF %d LINEAR %s %s' % (nt, args.tstart, args.tinc)]
     if mode == 'vars' and nb > 1:
         lines.append('VARS %d' % nb)
-        for b in range(nb):
-            lines.append('%-15s 0 %s banda %d' % ((var[:12] + str(b + 1)), units, b + 1))
+        for name, desc in band_names(d, nb, args.var):
+            lines.append('%-15s 0 %s %s' % (name, units, desc))
     else:
         lines.append('VARS 1')
         lines.append('%-15s %d %s %s' % (var, nz if nz > 1 else 0, units,
@@ -319,17 +404,23 @@ def main():
     p.add_argument('-b', '--bands', choices=['vars', 'levels', 'times'], default='vars',
                    help='con piu\' bande: una variabile per banda (def.), '
                    'livelli Z o istanti T')
-    p.add_argument('-t', '--tstart', default='00z01jan2000',
-                   help='istante iniziale TDEF (def.: 00z01jan2000)')
+    p.add_argument('-t', '--tstart',
+                   help='istante iniziale TDEF, es. 14:20Z27nov2026 (def.: dal '
+                   'nome del file, poi dal tag DateTime, poi 00z01jan2000)')
     p.add_argument('-i', '--tinc', default='1dy', help='passo TDEF (def.: 1dy)')
     p.add_argument('-c', '--convert', action='store_true',
                    help='converte sempre con GDAL, anche se il tif e\' leggibile')
     p.add_argument('-s', '--t_srs',
                    help='riproietta in questo sistema (def.: EPSG:4326 se il tif '
                    'non e\' geografico)')
-    p.add_argument('-r', '--resampling', default='near',
-                   help='ricampionamento di gdalwarp (def.: near)')
-    p.add_argument('--res', type=float, help='passo della griglia riproiettata, in gradi')
+    p.add_argument('-r', '--resampling',
+                   help='ricampionamento GDAL (def.: near per la riproiezione, '
+                   'average per la riduzione con -z/--res)')
+    p.add_argument('--res', type=float,
+                   help='passo della griglia in uscita, in gradi (riproiezione o riduzione)')
+    p.add_argument('-z', '--zoom', type=float, default=1,
+                   help='riduce la griglia di questo fattore (es. 2: meta\' dei '
+                   'punti per lato, mappe circa 4 volte piu\' veloci)')
     p.add_argument('-o', '--outdir', help='cartella per ctl e binario (def.: quella del ctl)')
     args = p.parse_args()
 
@@ -344,9 +435,21 @@ def main():
         ctl += '.ctl'
 
     info = tiff_info(tif)
+    if not args.tstart:
+        t, src = time_from_name(tif), 'nome del file'
+        if t is None:
+            t, src = time_from_tag(info), 'tag DateTime'
+        if t is None:
+            args.tstart = '00z01jan2000'
+            print('tif2ctl: data non trovata, TDEF da ' + args.tstart + ' (usa -t)')
+        else:
+            args.tstart = grads_time(t)
+            print('tif2ctl: TDEF da %s (%s)' % (args.tstart, src))
     reason = 'richiesta con -c' if args.convert else direct_reason(info)
     if args.t_srs and not reason:
         reason = 'riproiezione richiesta con -s'
+    if (args.res or args.zoom > 1) and not reason:
+        reason = 'riduzione richiesta con -z/--res'
     if reason is None:
         d = dict(info)
         d['header'] = info['offsets'][0]

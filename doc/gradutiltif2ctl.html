@@ -67,10 +67,20 @@ case, without the characters not allowed by GrADS.</ul>
 otherwise -9.99e8.</ul>
 <code>-b vars|levels|times</code>
 <ul>How to describe a file with more than one band: one variable for each
-band (default, names <i>name</i>1, <i>name</i>2, ...), one variable with the
-bands as Z levels (1, 2, ...), or one variable with the bands as times.</ul>
+band (default), one variable with the bands as Z levels (1, 2, ...), or one
+variable with the bands as times. With one variable for each band the names
+are <code>r</code>, <code>g</code>, <code>b</code> and <code>a</code> (alpha)
+for an RGB or RGBA image (TIFF PhotometricInterpretation RGB, alpha from
+ExtraSamples), with <code>-v</code> as prefix if given (<code>-v sat</code>:
+<code>satr</code>, <code>satg</code>, ...); otherwise
+<i>name</i><code>_1</code>, <i>name</i><code>_2</code>, ...
+(<span class="red">2.2.5-26</span>; before, <i>name</i>1, <i>name</i>2, ...
+with the name cut to 12 characters).</ul>
 <code>-t <i>time</i></code>
-<ul>Initial time of TDEF (default <code>00z01jan2000</code>).</ul>
+<ul>Initial time of TDEF, for example <code>14:20Z27nov2026</code>. The
+default (<span class="red">2.2.5-26</span>) is the date and time in the name
+of the file, then the TIFF DateTime tag, then <code>00z01jan2000</code>: see
+the notes.</ul>
 <code>-i <i>increment</i></code>
 <ul>Time increment of TDEF (default <code>1dy</code>), used with
 <code>-b times</code>.</ul>
@@ -80,12 +90,21 @@ directly.</ul>
 <code>-s <i>srs</i></code>
 <ul>Reproject to this coordinate system with <code>gdalwarp</code>
 (for example <code>EPSG:4326</code>).</ul>
+<code>-z <i>factor</i></code>
+<ul>Reduce the grid by this factor (<span class="red">2.2.5-26</span>):
+<code>-z 2</code> keeps half the points on each side, with the mean of the
+cells (<code>gdal_translate -outsize -r average</code>). Plots of the reduced
+grid are much faster (about 3 times with <code>-z 2</code> for a 3700x3000
+image), at the expense of resolution. Not with reprojection: use
+<code>--res</code>.</ul>
 <code>-r <i>method</i></code>
-<ul>Resampling method of <code>gdalwarp</code> (default <code>near</code>;
-<code>bilinear</code>, <code>cubic</code>, <code>average</code>, ...).</ul>
+<ul>Resampling method of GDAL (default <code>near</code> for the
+reprojection, <code>average</code> for the reduction with <code>-z</code> or
+<code>--res</code>; <code>bilinear</code>, <code>cubic</code>, ...).</ul>
 <code>--res <i>degrees</i></code>
-<ul>Grid spacing of the reprojected grid, in degrees (default: chosen by
-<code>gdalwarp</code>).</ul>
+<ul>Grid spacing of the output grid, in degrees: of the reprojected grid
+(default: chosen by <code>gdalwarp</code>) or, since
+<span class="red">2.2.5-26</span>, of a geographic grid to be reduced.</ul>
 <code>-o <i>dir</i></code>
 <ul>Directory where the descriptor (and the converted file) are written.</ul>
 </ul>
@@ -101,9 +120,20 @@ together.
 as the file is not rewritten: if the GeoTIFF changes (for example a new
 version of the same product), run <code>tif2ctl</code> again.
 <p>
-<li>A GeoTIFF has no time information: the TDEF record is a placeholder
-that can be changed with <code>-t</code> and <code>-i</code>, or edited by
-hand. To aggregate a series of GeoTIFF files with the same grid, write the
+<li>A GeoTIFF has no time information of its own. Without
+<code>-t</code> the time is taken from the name of the file: the first
+date <code>YYYYMMDD</code>, with optional separators <code>-</code> or
+<code>_</code>, followed by an optional time <code>HH[MM]</code> separated by
+nothing, <code>T</code>, <code>_</code> or <code>-</code> (and <code>:</code>
+between hours and minutes); impossible dates are skipped. For example
+<code>202611271420_geocolour.tif</code>,
+<code>geocolour_20261127_1420.tif</code> and
+<code>x_2026-11-27T14:20.tif</code> give <code>14:20Z27nov2026</code>,
+<code>dem_20240305.tif</code> gives <code>00:00Z05mar2024</code>. Without a
+date in the name the TIFF DateTime tag is used (beware: some programs write
+there the processing time, not the time of the data), otherwise
+<code>00z01jan2000</code>; the message of <code>tif2ctl</code> tells which.
+The TDEF record can also be edited by hand. To aggregate a series of GeoTIFF files with the same grid, write the
 descriptor for the first one and use a <a href="templates.html">template</a>
 in the DSET record, adding <code>template</code> to OPTIONS (all the files
 must have the same header length, which is true for files written by the
@@ -145,6 +175,21 @@ tif2ctl: gdalwarp ... radar_utm32.tif radar.bin
 tif2ctl: scritto radar.ctl
 
 $ tif2ctl -b times -t 00z19nov2026 -i 1hr rain_24bands.tif
+
+$ tif2ctl -z 2 202611271420_geocolour.tif
+tif2ctl: TDEF da 14:20Z27nov2026 (nome del file)
+tif2ctl: 202611271420_geocolour.tif da convertire: dati compressi (Compression=8)
+tif2ctl: gdal_translate -of ENVI -co INTERLEAVE=BSQ -outsize 1850 1500 -r average ...
+tif2ctl: scritto 202611271420_geocolour.ctl
+
+$ grep -A6 ^TDEF 202611271420_geocolour.ctl
+TDEF 1 LINEAR 14:20Z27nov2026 1dy
+VARS 4
+r               0 -1,40,1 rosso
+g               0 -1,40,1 verde
+b               0 -1,40,1 blu
+a               0 -1,40,1 alpha (0 = trasparente)
+ENDVARS
 </pre>
 </body>
 </html>

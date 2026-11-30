@@ -53,7 +53,14 @@ Since 2.2.5-13 the saved screens are pixmaps on the X server, so
 each swap; when the window is resized the hidden buffer is recreated and the
 displayed image is redrawn to scale.
 <li><b><code>set gxout grfill</code></b> (2.2.5-8): 3-5 times faster on large
-grids, same image.
+grids, same image. Since 2.2.5-26 the level of each cell is found by
+bisection, much faster with many levels (up to 255), and the cells whose
+color is -1 (in <a href="gradcomdsetccols.html">set ccols</a>, with
+<a href="gradcomdsetblack.html">set black</a> or outside
+<code>set cmin</code>/<code>set cmax</code>) are not filled, as with
+<code>shaded</code>: before they were filled with color 0, the background,
+covering what was drawn below. A palette of more than 255 colors can so be
+drawn in blocks, each with -1 below and above its range.
 <li><b><a href="gradcomdgrads.html">-d</a> option</b> (2.2.5-6): the choice of
 the display plug-in (for example <code>grads -d X11</code>) works again.
 <li><b><a href="gradcomdscreen.html">screen save/show</a> with X11</b>
@@ -108,6 +115,13 @@ files (e.g. <code>coll2gr(1,-u)-lev</code>).
 <li><b><a href="gradfuncbilin.html">bilin(), bicub()</a></b> (2.2.5-7):
 bilinear and bicubic interpolation at a point (ARPAL extension
 <code>libdvd.gex</code>).
+<li><b><a href="gradfuncfloor.html">floor()</a></b> (2.2.5-26): integer part
+(rounded down) of an expression, optionally divided by a number (ARPAL
+extension <code>libdvd.gex</code>).
+<li><b>User defined extensions</b> (2.2.5-26): with the extensions loaded
+(<code>GA2UDXT</code>) a command of 1024 characters or more (for example
+<code>set clevs</code> or <code>set ccols</code> with 200 or more values)
+corrupted the table of the extensions, and a later command crashed GrADS.
 <li><b>percentile(expr,e=e1,e=e2,p)</b> (extension <code>libperc.gex</code>,
 2.2.5-19): for each grid point the value of rank ceil(p/100*n) among the n
 defined members. About 2.7 times faster (selection instead of sorting), the
@@ -142,7 +156,9 @@ display name after a reset).
 <ul>
 <li><b><a href="gradutiltif2ctl.html">tif2ctl</a></b> (2.2.5-13): descriptor
 files to open GeoTIFF rasters, read directly when possible, otherwise
-converted with GDAL.
+converted with GDAL. Since 2.2.5-26: the time of TDEF from the name of the
+file (or the TIFF DateTime tag) when <code>-t</code> is not given, variables
+<code>r g b a</code> for RGB(A) images, reduced grids with <code>-z</code>.
 <li>Map files <code>hres_world</code>, <code>lres_world</code>,
 <code>mres_world</code> installed in the GrADS data directory (2.2.5-2),
 to be used with <a href="gradcomdsetmpdset.html">set mpdset</a>.
