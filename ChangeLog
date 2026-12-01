@@ -246,6 +246,13 @@
       removed after its metadata have been read.
     * screen: in batch mode the command printed an error from the display
       plug-in but returned 0; now 1 (scripts can check rc).
+    * q udx, q udxt, q udc, q udf without a table of user defined
+      extensions: they ended as unknown q options, printing nothing, and
+      since 2.2.5-28 returned 1, so the extension tests (gacore.py runs
+      'q udxt' at start) failed in rpmbuild; now a message and rc 0.
+    * Documentation: how many colors can be defined (2048, 16-2047 with set
+      rgb; 256 with the X11 and GD plug-ins) and used by one display (255
+      colors, 254 levels: set ccols, set clevs); color -1 in grfill.
 
     Updates and fixes (2026-12-01, release 2.2.5-28):
     * Help on command errors: after a syntax error (missing or invalid

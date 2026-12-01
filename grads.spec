@@ -159,6 +159,9 @@ cat udpt | sed -e 's|GRADSPREFIX|%{_prefix}|g' > $RPM_BUILD_ROOT%{_datadir}/%{na
 - tif2ctl: -n gives the names of the variables (e.g. r,g,b,a or
   name:description); the .aux.xml written by GDAL is removed after reading
 - screen: error with rc 1 in batch mode (rc was 0)
+- q udx/udxt/udc/udf without an extension table: message and rc 0 (since
+  2.2.5-28 rc 1, which made the extension tests fail in rpmbuild)
+- doc: how many colors can be defined and used (set rgb, ccols, clevs)
 * Tue Dec 01 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-28
 - command errors: the syntax of the command (Usage:) after a syntax error,
   for all commands; "Did you mean" for unknown commands, set and q options

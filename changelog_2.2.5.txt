@@ -487,3 +487,9 @@ Aggiornamento del 1 dicembre: release 2.2.5-29
 77. release 2.2.5-29
 
 - grads.spec, opengrads.spec: release 29 e voce nel changelog. ChangeLog, changelog_2.2.5.txt, riepilogo_modifiche.txt e readme_dvd.txt aggiornati.
+
+78. 2ab337c, 1b4eb60: q udxt senza estensioni e limiti dei colori (release 2.2.5-29 rifatta)
+
+- La compilazione dell'RPM 29 falliva in make check delle estensioni: 89 test su 89 in errore. gacore.py (pytests) esegue 'q udxt' all'avvio; nell'ambiente di test GA2UDXT punta a una tabella che non esiste ancora, quindi gaudc non gestisce il comando (Udx NULL) e 'q udxt' arrivava a gaqury come opzione sconosciuta: fino alla 27 rc 0 senza stampare nulla (era il "q udxt non risponde nulla"), dalla 28 rc 1. Ora gaqury riconosce udx, udxt, udc, udf e dice che non ci sono estensioni caricate, rc 0. Provato: ut.all.py 89 test OK con il buildroot della 29.
+- doc: set rgb (2048 colori, 16-2047 definibili, 256 con X11 e GD, 255 per display, gxout rgb fuori dalla tabella), set ccols (al massimo 255 colori, -1 non riempie anche in grfill dalla 26), set clevs (al massimo 254 livelli).
+- release.sh 29 rifatto con lo stesso numero: l'RPM 29 non era stato installato da nessuna parte.
