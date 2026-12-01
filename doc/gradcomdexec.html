@@ -8,5 +8,8 @@ commands<p>
 <H3>Usage Notes</H3><P>
 The variables <code>&amp;0</code> to <code>&amp;9</code> may
 be used within the exec file to be
-replaced by blank delimited arguments to the exec.<p>
+replaced by blank delimited arguments to the exec. An argument
+containing blanks may be enclosed in tildes (<code>~two words~</code>).
+Lines beginning with <code>*</code> are ignored, and execution stops at
+the first command that returns an error.<p>
 <H3>Examples</H3><P>

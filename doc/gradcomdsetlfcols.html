@@ -3,8 +3,11 @@
 <H2><B>set lfcols</B></H2><P>
 <code>set lfcols <i>1 2</i></code><br>
 <code>d a;b</code><p>
-Color where <code>a</code>&lt;<code>b</code> in white
-(<code><i>1</i></code>) and <code>b</code>&gt;<code>a</code> in red
+Color where <code>a</code>&gt;<code>b</code> in white
+(<code><i>1</i></code>) and <code>a</code>&lt;<code>b</code> in red
 (<code><i>2</i></code>).<p>
 <H3>Usage Notes</H3><P>
+Sets the two colors used by <code>set gxout linefill</code>: the first where the
+first line is above the second, the second where it is below. A negative color
+is not filled. The defaults are <code>2</code> and <code>3</code>.<p>
 <H3>Examples</H3><P>

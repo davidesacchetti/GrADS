@@ -15,17 +15,17 @@
 <p>This command sets the filename and other characteristics for self-describing netCDF data output. Is it used in conjunction with the <code><a href="gradcomdsdfwrite.html">sdfwrite</a></code> command which writes out a defined variable. 
 <h3>Syntax
 </h3>
-<p><code>set sdfwrite &lt;-3dz or -3dt or -4d or -5d&gt;  &lt;-rt or -re&gt; &lt;-flt or -dbl&gt; &lt;-nc3 or -nc4&gt; &lt;-chunk&gt; &lt;-zip&gt; <i>fname</i></code>
+<p><code>set sdfwrite &lt;-3dz or -3dt or -4d or -4de or -5d&gt;  &lt;-rt or -re&gt; &lt;-flt or -dbl&gt; &lt;-nc3 or -nc4&gt; &lt;-chunk&gt; &lt;-zip&gt; <i>fname</i></code>
 <p>where</p>
 <ul>
   <p><code><i>fname</i>&nbsp;&nbsp;&nbsp; </code>output filename (required) </p>
 </ul>
-  <p>The following six optional arguments are not enabled by default; each new call to <code><a href="gradcomdsetsdfwrite.html">set sdfwrite</a></code> will turn them off if they are not included. The default behavior is to write out a variable with the same number of varying dimensions as the defined variable and with no record (unlimited) dimension. 
+  <p>The following seven optional arguments are not enabled by default; each new call to <code><a href="gradcomdsetsdfwrite.html">set sdfwrite</a></code> will turn them off if they are not included. The default behavior is to write out a variable with the same number of varying dimensions as the defined variable and with no record (unlimited) dimension. 
 <ul>
     <code>-3dt&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</code>forces the output data file to have at least 3 coordinate dimensions (lon, lat,  and time)<br>
     <code>-3dz&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</code>forces the output data file to have at least 3 coordinate dimensions (lon, lat, and lev)<br>
     <code>-4d &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</code>forces the output data file to have at least 4 coordinate dimensions (lon, lat, lev, and time)<br>
-    <code>-4e &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</code>forces the output data file to have at least 4 coordinate dimensions (lon, lat, time, and ens)<br>
+    <code>-4de &nbsp;&nbsp;&nbsp;&nbsp;</code>forces the output data file to have at least 4 coordinate dimensions (lon, lat, time, and ens)<br>
     <code>-5d &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</code>forces the output data file to have 5 coordinate dimensions (lon, lat, lev, time, and ens)<br>
     <code>-rt &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</code>sets the T axis as the record (unlimited) dimension<br>
     <code>-re &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</code>sets the E axis as the record (unlimited) dimension<br>
@@ -37,7 +37,7 @@
     <code>-nc3&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</code>output data file written in  netCDF classic format (default)<br>
     <code>-nc4&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</code>output data file written in netCDF-4 format<br>
     <code>-chunk&nbsp;&nbsp;&nbsp;</code>output data will be chunked (only if <code>-nc4</code>); set chunk sizes with the <a href="gradcomdsetchunksize.html"><code>set chunksize</code></a> command<br>
-    <code>-zip&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</code>output data will be compressed (implies <code>-nc4</code> and <code>-chunk</code>)<br>
+    <code>-zip&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</code>output data will be compressed (requires <code>-nc4</code>; implies <code>-chunk</code>)<br>
 
   </p>
 </ul>
@@ -64,7 +64,7 @@ The -4de option is available in version <span class="style1">2.1.1.b0</span>.
 The <a href="gradcomdqsdfwrite.html"><code>query sdfwrite</code></a> command
 returns the status of the <code>sdfwrite</code> options. 
 <p>The <code><a href="gradcomdclear.html">clear sdfwrite</a></code> command resets these sdfwrite parameters back to their default values, and releases from memory all attribute metadata that has been defined with <a href="gradcomdsetsdfattr.html"><code>set sdfattr</code></a>.
-<p>If you use the <code>-zip</code> option, then it is not necessary to also specify <code>-nc4</code> or <code>-chunk</code>; GrADS will automatically set these options. A compressed file is always in netCDF-4 format and is always chunked. Use the <a href="gradcomdsetchunksize.html"><code>set chunksize</code></a> command to set the chunk size before writing out the file. 
+<p>If you use the <code>-zip</code> option, you must also specify <code>-nc4</code> (or have set it before), otherwise <code>set sdfwrite</code> fails; <code>-chunk</code> is set automatically. A compressed file is always in netCDF-4 format and is always chunked. Use the <a href="gradcomdsetchunksize.html"><code>set chunksize</code></a> command to set the chunk size before writing out the file. 
 Please see the documentation on <a href="compression.html">compression</a> for more details. 
 Compression is not availabe with the classic netCDF format. 
 <p>The <code>-rt</code> and <code>-re</code> options are used to  assign a  record (unlimited) dimension. The default is to not have a record dimension. A netCDF-4 file may have more than one record dimension -- it can be set to T or E or both. For netCDF classic format, only one dimension may be a record dimension, and it must be the outermost (slowest varying) dimension.
@@ -76,7 +76,7 @@ set y 1 2560<br />
 set z 1<br />
 set t 1<br />
 define var = var<br /> 
-set sdfwrite -flt  -zip var.nc<br />
+set sdfwrite -flt -nc4 -zip var.nc<br />
 set chunksize 512 256<br />
 sdfwrite var<br />
 </code></p>

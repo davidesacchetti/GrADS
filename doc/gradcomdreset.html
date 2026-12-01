@@ -9,7 +9,7 @@
 <p>
 <h2><b>reset</b></h2>
 <p>
-<code>reset <i>&lt;qualifiers&gt;</i></code>
+<code>reset</code>
 <p>
 This command returns GrADS to its initial state with the following exceptions:
 
@@ -29,27 +29,14 @@ display name)
 
 <p>
 If files are open, the default file is set to 1, and the
-dimension environment is set to X,Y varying and Z and T set to 1
+dimension environment is set to X,Y varying and Z, T and E set to 1
 (as though file 1 were just opened).
 
 <p>
-The <code>reset</code> command may be qualified so that only certain
-aspects of GrADS are returned to their initial state.
-
-<p>
-The optional <code><i>qualifiers</i></code> are as follows:
-
-<p>
-<ul>
-<code>reset events&nbsp;&nbsp;&nbsp;&nbsp;</code>
-resets the events buffer (e.g., mouse clicks) <br>
-<code>reset graphics&nbsp;&nbsp;</code>
-resets the graphics, but not the widgets <br>
-<code>reset hbuff&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</code>
-resets the display buffer when in double buffer mode <br>
-<code>reset norset&nbsp;&nbsp;&nbsp;&nbsp;</code>
-resets the X events only
-</ul>
+The <code>reset</code> command takes no arguments: qualifiers such as
+<code>events</code>, <code>graphics</code>, <code>hbuff</code> or
+<code>norset</code> are ignored. These are options of the
+<a href="gradcomdclear.html"><code>clear</code></a> command.
 
 <h3>Usage Notes</h3>
 <p>

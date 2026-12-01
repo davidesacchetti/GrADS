@@ -60,16 +60,18 @@
       <td class="plaintext">Returns colors and levels of a line contours (<span class="style1">2.0.a8+</span>)</td>
     </tr>
     <tr> 
-      <td class="code" width="119">ctlinfo</td>
-      <td class="plaintext" width="490">Returns contents of data descriptor file</td>
+      <td class="code" width="119">ctlinfo <span class="codeitalic">n</span></td>
+      <td class="plaintext" width="490">Returns contents of data descriptor file for file n (or default file 
+        if n is omitted)</td>
     </tr>
     <tr>
-      <td class="code"><a href="gradcomdqdbf.html">dbf</a></td>
+      <td class="code"><a href="gradcomdqdbf.html">dbf</a> <span class="codeitalic">file</span></td>
       <td class="plaintext">Lists the contents of a shapefile attribute database (<span class="style1">2.0.a8+</span>)</td>
     </tr>
     <tr> 
-      <td class="code" width="119">define</td>
-      <td class="plaintext" width="490">Lists currently defined variables</td>
+      <td class="code" width="119"><a href="gradcomdqdefine.html">define</a> <span class="codeitalic">v1</span></td>
+      <td class="plaintext" width="490">Lists currently defined variables, or returns info on defined variable 
+        <code><i class="codeitalic">v1</i></code> if it is given</td>
     </tr>
     <tr> 
       <td class="code" width="119">defval <span class="codeitalic">v1 i j</span></td>
@@ -82,19 +84,24 @@
         text or numeric data entry</td>
     </tr>
     <tr> 
+      <td class="code" width="119">dbuff</td>
+      <td class="plaintext" width="490">Returns the status of double buffering (on or off)</td>
+    </tr>
+    <tr> 
       <td class="code" width="119">dims</td>
       <td class="plaintext" width="490">Returns current dimension environment</td>
     </tr>
     <tr>
-      <td class="code"><a href="gradcomdqens.html">ens</a></td>
-      <td class="plaintext">Returns ensemble metadata</td>
+      <td class="code"><a href="gradcomdqens.html">ens</a> <span class="codeitalic">n</span></td>
+      <td class="plaintext">Returns ensemble metadata for file n (or default file 
+        if n is omitted)</td>
     </tr>
     <tr>
       <td class="code">fgvals</td>
       <td class="plaintext">Returns values and colors specified for gxout fgrid (<span class="style1">2.1.a2+</span>)</td>
     </tr>
     <tr> 
-      <td class="code" width="119">file <span class="codeitalic">n</span></td>
+      <td class="code" width="119"><a href="gradcomdqfile.html">file</a> <span class="codeitalic">n</span></td>
       <td class="plaintext" width="490">Returns info on file number <code><i>n</i></code>.  Uses the default file if <code><i>n</i></code> is not given.</td>
     </tr>
     <tr> 
@@ -123,8 +130,8 @@
       <td class="plaintext">Returns current gxout settings</td>
     </tr>
     <tr> 
-      <td class="code" width="119">lats</td>
-      <td class="plaintext" width="490">Returns the status of the GrADS-LATS interface</td>
+      <td class="code" width="119">ll2xy <span class="codeitalic">lon lat</span></td>
+      <td class="plaintext" width="490">Converts lon/lat coords to XY coords with the current map projection</td>
     </tr>
     <tr> 
       <td class="code" width="119"><a href="gradcomdqpos.html">pos</a></td>
@@ -132,8 +139,8 @@
         plus additional widget information</td>
     </tr>
     <tr>
-      <td class="code"><a href="gradcomdqrgb.html">rgb</a></td>
-      <td class="plaintext">Lists the colors 0-15 and those defined with set rgb (<span class="style1">2.2.5-27</span>)</td>
+      <td class="code"><a href="gradcomdqrgb.html">rgb</a> <span class="codeitalic">n</span></td>
+      <td class="plaintext">Lists the colors 0-15 and those defined with set rgb, or only color n if it is given (<span class="style1">2.2.5-27</span>)</td>
     </tr>
     <tr>
       <td class="code"><a href="gradcomdqsdfwrite.html">sdfwrite</a></td>
@@ -144,7 +151,7 @@
       <td class="plaintext" width="490">Lists colors and levels of shaded contours</td>
     </tr>
     <tr>
-      <td class="code"><a href="gradcomdqshp.html">shp</a></td>
+      <td class="code"><a href="gradcomdqshp.html">shp</a> <span class="codeitalic">file</span></td>
       <td class="plaintext">Lists the contents of a shapefile (<span class="style1">2.0.a8+</span>)</td>
     </tr>
     <tr>
@@ -161,7 +168,11 @@
     </tr>
     <tr> 
       <td class="code" width="119">udft</td>
-      <td class="plaintext" width="490">Returns the user defined function table </td>
+      <td class="plaintext" width="490">Retired: user defined functions have been replaced by user defined plug-ins (see <code>udpt</code>)</td>
+    </tr>
+    <tr> 
+      <td class="code" width="119">udpt</td>
+      <td class="plaintext" width="490">Returns the list of user defined plug-ins</td>
     </tr>
     <tr>
       <td class="code">undef</td>

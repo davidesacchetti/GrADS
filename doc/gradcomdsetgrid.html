@@ -8,11 +8,11 @@
 
 <h2><b>set grid</b></h2>
 <p>
-<code>set grid <i>status &lt;linestyle&gt; &lt;color#&gt;</i></code>
+<code>set grid <i>status &lt;linestyle&gt; &lt;color#&gt; &lt;thickness&gt;</i></code>
 
 <p>
 Specifies the characteristics of the displayed grid lines. Default is to draw
-horizontal and vertical grid lines with color number 15 (grey) and linestyle 5 (dotted).
+horizontal and vertical grid lines with color number 15 (grey), linestyle 5 (dotted) and thickness 4.
 
 <p>
 Options for <code><i>status</i></code> are:
@@ -50,7 +50,8 @@ or a new color defined with <a href="gradcomdsetrgb.html"><code>set rgb</code></
 execution of <code>set grid</code>.
 <p>
 <li>You cannot specify a <code><i>color#</i></code> without also specifying
-a <code><i>linestyle</i></code>.
+a <code><i>linestyle</i></code>, or a <code><i>thickness</i></code> without
+a <code><i>color#</i></code>.
 <p>
 <li>Grid lines are aligned with the labeled tick marks on the X and Y
 axes. GrADS chooses appropriate defaults for spacing of the labeled

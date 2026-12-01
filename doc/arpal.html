@@ -61,14 +61,26 @@ color is -1 (in <a href="gradcomdsetccols.html">set ccols</a>, with
 <code>shaded</code>: before they were filled with color 0, the background,
 covering what was drawn below. A palette of more than 255 colors can so be
 drawn in blocks, each with -1 below and above its range.
-<li><b>Errors of <code>set</code></b> (2.2.5-28): after "Missing or invalid
-arguments" the syntax of the option is printed (e.g. for
-<code>set gxout grb</code> all the graphics types); for an unknown option
-the closest ones are suggested (<code>set gxot</code>: <code>Did you mean:
-set gxout</code>; <code>set mp</code>: all the options starting with
-<code>mp</code>), otherwise all the options are listed. The errors of
-<code>set timelab</code>, <code>set warn</code> and <code>set stnprint</code>
-named the wrong option (WARN, STNPRINT, STAT).
+<li><b>Help on command errors</b> (2.2.5-28): after a syntax error (missing
+or invalid arguments) every command prints its syntax on a
+<code>Usage:</code> line: <code>set</code> options, <code>draw</code>,
+<code>q</code>, <code>gxprint</code>, <code>screen</code>, <code>clear</code>,
+<code>open</code>, <code>define</code>, etc. (e.g. for
+<code>set gxout grb</code> all the graphics types). For an unknown command,
+<code>set</code> option, <code>q</code> option or <code>draw</code> object the
+closest ones are suggested (<code>set gxot</code>: <code>Did you mean: set
+gxout</code>; <code>disp</code>: <code>display</code>; <code>set mp</code>:
+all the options starting with <code>mp</code>). Fixed on the way: some
+errors returned 0 (<code>draw</code>, <code>redraw</code>, <code>clear</code>,
+<code>disable</code>, unknown <code>q</code> options, <code>q shp</code>,
+<code>q dbf</code>, <code>q string</code> without arguments), so scripts did
+not see them in <code>rc</code>; the errors of <code>set timelab</code>,
+<code>set warn</code>, <code>set stnprint</code> named another option and
+those of <code>draw circ</code> the syntax of <code>draw rec</code>;
+<code>pdefwrite</code> without a file name, <code>undefine</code> with more
+words, <code>draw mappoly</code> with only one of X and Y varying, overflow of
+<code>draw title</code> with long strings. The pages of the commands have
+been checked against the code and corrected (about 65 pages).
 <li><b><a href="gradgxoutrgb.html"><code>set gxout rgb</code></a></b>
 (2.2.5-27): <code>d r;g;b[;alpha]</code> draws three or four grids (0-255)
 as one image with true colors, without the color table: RGB composites (e.g.

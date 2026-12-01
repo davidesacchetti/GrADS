@@ -1,91 +1,53 @@
 <!--Copyright (C) 1988-2005 by the Institute of Global Environment and Society (IGES). See file COPYRIGHT for more information.-->
+<!--ARPAL 2.2.5-28: rewritten, it was a copy of the q pos page.-->
 
 <html>
 <head>
-<title>GrADS Command: q pos</title>
+<title>GrADS Command: q file</title>
+<link href="GrADS.css" rel="stylesheet" type="text/css">
 </head>
-<body bgcolor="e0f0ff" text="#000000">
+<body text="#000000" bgcolor="e0f0ff">
 
-<h2><b>q pos</b></h2>
+<h2><b>q file</b></h2>
 <p>
-After this command is issued, GrADS waits for user's mouse click, then
-returns the coordinates of the mouse click plus additional
-information. It is the returned information that makes '<code>q
-pos</code>' such a powerful command especialy when used in conjunction
-with the different 'classes' of widgets: buttons, rubber bands, and
-dropmenus.  Here is a template of the information that '<code>q
-pos</code>' returns after a mouse click (note the difference in output
-between the different widget classes):
-
-<p> <code>Position = <i>xpos ypos mbtn class </i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</code> 
-  (somewhere in the graphics window) <br>
-<code>Position = <i>xpos ypos mbtn class widget# btnstate</i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</code> (for buttons) <br>
-<code>Position = <i>xpos ypos mbtn class widget# xpos2 ypos2</i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</code> (for rbands) <br>
-<code>Position = <i>xpos ypos mbtn class widget# menuitem &lt;casc# cascitem&gt;</i>&nbsp</code> (for dropmenus) <br>
+<code>q file</code><br>
+<code>q file <i>n</i></code>
+<p>
+Returns information about an open file: the default file (see
+<a href="gradcomdsetdfile.html">set dfile</a>) without arguments, file
+number <code><i>n</i></code> otherwise.
 
 <p>
-where:
-<ul>
-<code><i>xpos, ypos</i>&nbsp&nbsp&nbsp&nbsp</code>
-- coordinates of the mouse click in virtual page units <br>
+The first line is the file number and the title, then the descriptor and
+data file names, the type of data (gridded or station), the size of the five
+dimensions and the variables: for each one its name, number of levels,
+units and description, as in the <code>VARS</code> section of the
+descriptor file.
 
-<code><i>mbtn</i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</code>
-- either 1, 2, or 3 for the left, center, or right mouse button <br>
-
-<code><i>class</i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</code>
-- either 1, 2, 3, or 0 for button, rband, dropmenu, or 'not a widget' <br>
-
-<code><i>widget#</i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</code>
-- the number assigned to the widget when it was originally set up <br>
-
-<code><i>btnstate</i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</code>
-- either 0 (meaning "off") or 1 (meaning "on") <br>
-
-<code><i>xpos2, ypos2</i>&nbsp&nbsp</code>
-- coordinates of the mouse release point in virtual page units <br>
-
-<code><i>menuitem</i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</code>
-- the item number selected from the menu list <br>
-
-<code><i>casc#</i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</code>
-- the cascade menu number selected from the dropmenu list <br>
-
-<code><i>cascitem</i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp</code>
-- the item number selected from the cascade menu <br>
-
-</ul>
-
-<p>
 <h3>Usage Notes</h3>
 <ol>
-<li>If the user did not click on a widget, then
-<code><i>class</i></code> will be 0 and there will be no further
-output.
+<li>In a script the lines are read from <code>result</code> with
+<code>sublin</code> and <code>subwrd</code>: the dimension sizes are in line
+5, the number of variables in line 6, one variable per line from line 7.
 <p>
-<li>If the user clicks on a dropmenu but no menu item is selected,
-then <code><i>widget#</i></code> and <code><i>menuitem</i></code>
-will both be -1.
-<p>
-<li>There can be up to three levels of nested cascading dropmenus launched
-from the main dropmenu. In other words, <code><i>casc#</i></code> and <code><i>cascitem</i></code> will
-repeat up to three times in the output from '<code>q pos</code>'. 
-<p>
-<li>
-The following reference pages contain information on configuring and drawing the widgets:<br>
-<a href="gradcomdsetbutton.html"><code>set button</code></a> <br> 
-<a href="gradcomddrawbutton.html"><code>draw button</code></a> <br> 
-<a href="gradcomdredrawbutton.html"><code>redraw button</code></a> <br>
-<a href="gradcomdsetrband.html"><code>set rband</code></a> <br>
-<a href="gradcomdsetdropmenu.html"><code>set dropmenu</code></a> <br>
-<a href="gradcomddrawdropmenu.html"><code>draw dropmenu</code></a>
+<li><code>q files</code> lists all the open files; <code>q ctlinfo</code>
+returns the whole descriptor file (see <a href="gradcomdquery.html">query</a>).
 </ol>
-<p>
-<h3>Examples </h3>
-<p>
-See the section of the User's Guide on <a href="script.html#widgets">widgets</a>
-for plenty of script examples showing how to use 'q pos'. 
+
+<h3>Example</h3>
+<pre>
+ga-&gt; q file
+File 1 : 202611271420_geocolour
+  Descriptor: 202611271420_geocolour.ctl
+  Binary: 202611271420_geocolour.bin
+  Type = Gridded
+  Xsize = 1233  Ysize = 1000  Zsize = 1  Tsize = 1  Esize = 1
+  Number of Variables = 4
+     r  0  -1,40,1  rosso
+     g  0  -1,40,1  verde
+     b  0  -1,40,1  blu
+     a  0  -1,40,1  alpha (0 = trasparente)
+</pre>
 
 </body>
 </html>
-
-

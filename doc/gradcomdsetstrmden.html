@@ -1,8 +1,15 @@
 <!--Copyright (C) 1988-2005 by the Institute of Global Environment and Society (IGES). See file COPYRIGHT for more information.-->
 
 <H2><B>set strmden</B></H2><P>
-<code>set strmden <i>value</i></code><p>
+<code>set strmden <i>value &lt;spacing &lt;size &lt;type&gt;&gt;&gt;</i></code><p>
 specifies the streamline density, where the value is from <code>1</code>
-to <code>10. 5</code> is default.<p>
+to <code>10. 5</code> is default. Negative values reduce the density
+further on high resolution grids.<p>
+The optional arguments control the arrowheads drawn on the streamlines:
+<code><i>spacing</i></code> is the distance between arrowheads along a
+streamline (default 0.4), <code><i>size</i></code> is the arrowhead size
+(default 0.05; 0 draws no arrowheads), <code><i>type</i></code> is
+<code>1</code> (open, default) or <code>2</code> (filled).
+<code>set strmopts</code> is the same command.<p>
 <H3>Usage Notes</H3><P>
 <H3>Examples</H3><P>
