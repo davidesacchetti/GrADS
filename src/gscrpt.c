@@ -81,6 +81,7 @@ gaint len,rc,i;
         gaprnt (0,"Unknown command: ");
         gaprnt (0,fname);
         gaprnt (0,"\n");
+        gaunkcmd (fname);    /* ARPAL 2.2.5-28: closest commands */
       } else {
         printf ("Error opening script file: %s\n",fname);
       }

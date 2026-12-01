@@ -50,7 +50,10 @@ static char *cdims[7] = {"None","Lon","Lat","Lev","Time","Ens","Val"};
 static char *ccdims[6] = {"Xdim","Ydim","Zdim","Tdim","Edim","Val"}; 
 static char pout[1256];   /* Build error msgs here */
 
-/* ARPAL 2.2.5-28: help for mistyped set commands (gasetsug, gausage) */
+/* ARPAL 2.2.5-28: help for mistyped commands.  After a syntax error the
+   syntax of the command is printed (gasetusage for set, gacusage for the
+   others); for an unknown command or set option the closest ones are
+   suggested (gasuggest). */
 static char *setopts[] = {
   "annot", "antialias", "arrlab", "arrowhead", "arrscl", "background",
   "barbase", "barbopts", "bargap", "baropts", "black", "button",
@@ -165,14 +168,14 @@ static char *kwusage[131] = {
   /*  87 */ "set xlpos offset [b|bottom|t|top]",
   /*  88 */ "set ylpos offset [l|left|r|right]",
   /*  89 */ "set clskip n [minlen]",
-  /*  90 */ NULL,
+  /*  90 */ "set rband n [mbn] box|line xlo ylo xhi yhi",
   /*  91 */ "set arrlab on|off",
   /*  92 */ "set mpt type|* off|color [style [thick]]",
   /*  93 */ "set wxopt wxsym|mark|char",
   /*  94 */ "set xlabs off|lab1|lab2|...",
   /*  95 */ "set ylabs off|lab1|lab2|...",
   /*  96 */ "set fill on|off|open|solid|dot density|line density angle",
-  /*  97 */ NULL,
+  /*  97 */ "set dropmenu fc bc oc1 oc2 tfc tbc toc1 toc2\n             bfc bbc boc1 boc2 soc1 soc2 thick",
   /*  98 */ NULL,
   /*  99 */ "set timelab on|off",
   /* 100 */ "set warn on|off",
@@ -208,11 +211,108 @@ static char *kwusage[131] = {
   /* 130 */ "set wtitle title"};
 
 /* print the syntax of a set option after an error */
-static void gausage (gaint kwrd) {
-char *p,*q;
-gaint first;
+static void gaprtuse (char *);
+
+static void gasetusage (gaint kwrd) {
   if (kwrd<0 || kwrd>130 || kwusage[kwrd]==NULL) return;
-  p = kwusage[kwrd];
+  gaprtuse (kwusage[kwrd]);
+}
+
+/* "screen <sub>" keys, by the index used in gacmd */
+static char *scrkey[6] = {"screen","screen save","screen show","screen free",
+                          "screen dump","screen load"};
+
+/* syntax of the commands other than set, by command or "command subcommand"
+   (continuation lines separated by \n) */
+struct gacuse {
+  char *key;
+  char *use;
+};
+static struct gacuse cmdusage[] = {
+  {"open", "open file"},
+  {"sdfopen", "sdfopen file"},
+  {"xdfopen", "xdfopen file"},
+  {"close", "close n"},
+  {"display", "display expr"},
+  {"d", "d expr"},
+  {"define", "define name = expr\nname = expr"},
+  {"undefine", "undefine name"},
+  {"modify", "modify name seasonal|diurnal"},
+  {"collect", "collect n expr|free"},
+  {"coll", "coll n expr|free"},
+  {"pdefwrite", "pdefwrite file"},
+  {"sdfwrite", "sdfwrite name"},
+  {"run", "run file [args]"},
+  {"exec", "exec file [arg1 ... arg9]"},
+  {"gui", "gui file"},
+  {"history", "history [-s|-x|-q] [n [m]] [file]\nhistory -r file"},
+  {"his", "his [-s|-x|-q] [n [m]] [file]\nhis -r file"},
+  {"repeat", "repeat [n [m]]"},
+  {"r", "r [n [m]]"},
+  {"q", "q option [args]   (q alone lists the options)"},
+  {"q rgb", "q rgb [color]"},
+  {"q font", "q font [n]"},
+  {"q cache", "q cache [fnum]"},
+  {"q dialog", "q dialog [x y w h] text"},
+  {"q ens", "q ens [fnum]"},
+  {"q ens_name", "q ens_name [fnum]"},
+  {"q ens_length", "q ens_length [fnum]"},
+  {"q ens_tinit", "q ens_tinit [fnum]"},
+  {"q vars", "q vars [fnum]"},
+  {"q shp", "q shp shapefile"},
+  {"q dbf", "q dbf shapefile [delim]"},
+  {"q string", "q string text"},
+  {"q w2xy", "q w2xy wx wy"},
+  {"q w2gr", "q w2gr wx wy"},
+  {"q gr2w", "q gr2w gx gy"},
+  {"q gr2xy", "q gr2xy gx gy"},
+  {"q pp2xy", "q pp2xy ppx ppy"},
+  {"q xy2w", "q xy2w x y"},
+  {"q xy2gr", "q xy2gr x y"},
+  {"q ll2xy", "q ll2xy lon lat"},
+  {"q defval", "q defval name i j"},
+  {"set defval", "set defval name i j value|missing"},
+  {"q ctlinfo", "q ctlinfo [fnum]"},
+  {"q file", "q file [fnum]"},
+  {"q attr", "q attr [fnum]"},
+  {"draw", "draw string|line|rec|recf|maskrec|circ|circf|polyf|mappoly|mark|\nwxsym|button|dropmenu|map|shp|title|xlab|ylab ..."},
+  {"draw string", "draw string x y string"},
+  {"draw line", "draw line x1 y1 x2 y2 [x3 y3 ...]"},
+  {"draw rec", "draw rec xlo ylo xhi yhi"},
+  {"draw recf", "draw recf xlo ylo xhi yhi"},
+  {"draw maskrec", "draw maskrec xlo ylo xhi yhi"},
+  {"draw circ", "draw circ x y radius"},
+  {"draw circf", "draw circf x y radius"},
+  {"draw polyf", "draw polyf x1 y1 x2 y2 x3 y3 [x4 y4 ...]"},
+  {"draw mappoly", "draw mappoly lon1 lat1 lon2 lat2 lon3 lat3 [lon4 lat4 ...]"},
+  {"draw mark", "draw mark marktype x y size"},
+  {"draw wxsym", "draw wxsym symbol x y size [color [thickness]]"},
+  {"draw button", "draw button number x y width height string"},
+  {"draw dropmenu", "draw dropmenu number x y width height base | item | item ...\ndraw dropmenu number cascade item | item | ..."},
+  {"draw shp", "draw shp shapefile [first [last]]"},
+  {"draw title", "draw title string"},
+  {"draw xlab", "draw xlab string"},
+  {"draw ylab", "draw ylab string"},
+  {"redraw", "redraw button number state [flag [text]]"},
+  {"screen", "screen save|show|free number\nscreen dump|load number file.png"},
+  {"screen save", "screen save number"},
+  {"screen show", "screen show number"},
+  {"screen free", "screen free number"},
+  {"screen dump", "screen dump number file.png"},
+  {"screen load", "screen load number file.png"},
+  {"clear", "clear [norset|events|graphics|hbuff|sdfwrite|mask|shp]\nclear button|rband|dropmenu number"},
+  {"clear button", "clear button number"},
+  {"clear rband", "clear rband number"},
+  {"clear dropmenu", "clear dropmenu number"},
+  {"gxprint", "gxprint file [eps|ps|pdf|svg|png|gif|jpg|jpeg|webp] [black|white]\n[xnnn] [ynnn] [-e edge] [-t color] [-b bgimage] [-f fgimage]\n[-crop] [-q quality]"},
+  {"printim", "printim file [eps|ps|pdf|svg|png|gif|jpg|jpeg|webp] [black|white]\n[xnnn] [ynnn] [-e edge] [-t color] [-b bgimage] [-f fgimage]\n[-crop] [-q quality]"},
+  {"disable", "disable fwrite|stnwrt"},
+  {NULL, NULL}};
+
+/* print one usage, the first line after "  Usage: " */
+static void gaprtuse (char *p) {
+char *q;
+gaint first;
   first = 1;
   while (*p) {
     q = p;
@@ -223,6 +323,40 @@ gaint first;
     p = *q ? q+1 : q;
   }
 }
+
+/* print the syntax of a command after a syntax error */
+void gacusage (char *key) {
+gaint i;
+  for (i=0; cmdusage[i].key; i++) {
+    if (strcmp(cmdusage[i].key,key)==0) {
+      gaprtuse (cmdusage[i].use);
+      return;
+    }
+  }
+}
+
+/* commands, q options, draw options for gasuggest */
+static char *cmdopts[] = {
+  "clear", "close", "coll", "collect", "define", "disable", "display",
+  "draw", "enable", "exec", "flush", "gui", "gxprint", "help", "his",
+  "history", "load", "modify", "open", "pdefwrite", "print", "printim", "q",
+  "query", "quit", "redraw", "reinit", "repeat", "reset", "run", "screen",
+  "sdfopen", "sdfwrite", "set", "stack", "swap", "undefine", "xdfopen",
+  NULL};
+
+static char *qopts[] = {
+  "attr", "cache", "cachesf", "calendar", "config", "contours", "ctlinfo",
+  "dbf", "dbuff", "define", "defval", "dialog", "dims", "ens",
+  "ens_length", "ens_name", "ens_tinit", "fgvals", "file", "files",
+  "font", "fwrite", "gr2w", "gr2xy", "gxconfig", "gxinfo", "gxout",
+  "ll2xy", "pos", "pp2xy", "rgb", "sdfwrite", "shades", "shp", "shpopts",
+  "string", "time", "udc", "udf", "udpt", "udx", "udxt", "undef", "vars", "w2gr", "w2xy",
+  "xinfo", "xy2gr", "xy2w",
+  NULL};
+
+static char *drawopts[] = {"button","circ","circf","dropmenu","line","map",
+  "mappoly","mark","maskrec","polyf","rec","recf","shp","string","title",
+  "wxsym","xlab","ylab",NULL};
 
 /* edit distance (insertions, deletions, substitutions, swaps of two
    adjacent characters) between two words of at most 31 characters */
@@ -245,30 +379,30 @@ gaint d[32][32],i,j,c,v;
   return (d[la][lb]);
 }
 
-/* unknown set option: suggest the options at the smallest edit distance
-   (at most 1, or 2 from 5 characters) and those starting with the word;
-   if none, list all the options */
-static void gasetsug (char *cmd) {
-char wrd[32],*p,*q;
+/* unknown word: suggest the words of list (NULL terminated) at the
+   smallest edit distance (at most 1, or 2 from 5 characters) and those
+   starting with it, as "Did you mean: <pre>a, b ?"; if none and all is set,
+   list them all under the title "Valid <what>:" */
+static void gasuggest (char *cmd, char **list, char *pre, char *what, gaint all) {
+char wrd[32],*p;
 gaint i,n,len,dmin,dmax,dd,cnt,col;
   for (n=0; n<31 && cmd[n]!='\0' && cmd[n]!=' ' && cmd[n]!='\t' && cmd[n]!='\n'; n++) wrd[n] = cmd[n];
   wrd[n] = '\0';
   if (n==0) return;
   dmax = (n>=5) ? 2 : 1;
   dmin = 99;
-  for (i=0; setopts[i]; i++) {
-    len = strlen(setopts[i]);
-    dd = gaedist(wrd,n,setopts[i],len);
+  for (i=0; list[i]; i++) {
+    dd = gaedist(wrd,n,list[i],strlen(list[i]));
     if (dd<dmin) dmin = dd;
   }
   cnt = 0;
-  pout[0] = '\0';
-  for (i=0; setopts[i]; i++) {
-    p = setopts[i];
+  for (i=0; list[i]; i++) {
+    p = list[i];
     len = strlen(p);
     if ((dmin<=dmax && gaedist(wrd,n,p,len)==dmin) || (len>n && strncmp(p,wrd,n)==0)) {
-      if (strlen(pout)+len+8>1200) break;
-      strcat(pout, cnt ? ", " : "  Did you mean: set ");
+      if (cnt==0) snprintf(pout,1255,"  Did you mean: %s",pre);
+      else if (strlen(pout)+len+8>1200) break;
+      else strcat(pout,", ");
       strcat(pout, p);
       cnt++;
     }
@@ -278,12 +412,14 @@ gaint i,n,len,dmin,dmax,dd,cnt,col;
     gaprnt (0,pout);
     return;
   }
-  gaprnt (0,"  Valid SET options:\n");
+  if (!all) return;
+  snprintf(pout,1255,"  Valid %s:\n",what);
+  gaprnt (0,pout);
   pout[0] = '\0';
   col = 0;
-  for (i=0; setopts[i]; i++) {
-    q = setopts[i];
-    len = strlen(q);
+  for (i=0; list[i]; i++) {
+    p = list[i];
+    len = strlen(p);
     if (col+len+1>74) {
       strcat(pout,"\n");
       gaprnt (0,pout);
@@ -291,7 +427,7 @@ gaint i,n,len,dmin,dmax,dd,cnt,col;
       col = 0;
     }
     strcat(pout, col ? " " : "    ");
-    strcat(pout, q);
+    strcat(pout, p);
     col += len + (col ? 1 : 4);
   }
   strcat(pout,"\n");
@@ -425,6 +561,7 @@ FILE *pdefid=NULL;
     char *tmp ;
     if ((cmd=nxtwrd(com)) == NULL) {
       gaprnt (0,"GUI error:  No file name specified\n");
+      gacusage ("gui");
       retcod = 1;
       goto retrn;
     } else {
@@ -586,6 +723,7 @@ FILE *pdefid=NULL;
   else if (cmpwrd("screen",cmd)) {
     if ((cmd=nxtwrd(cmd)) == NULL) {
       gaprnt (0,"Screen Error: Missing keyword\n");
+      gacusage ("screen");
       retcod = 1;
       goto retrn;
     }
@@ -598,11 +736,13 @@ FILE *pdefid=NULL;
     if (i) {
       if ((cmd=nxtwrd(cmd)) == NULL) {
         gaprnt (0,"Screen Error: Missing screen number\n");
+        gacusage (scrkey[i]);
         retcod = 1;
         goto retrn;
       }
       if (intprs(cmd,&(fnum)) == NULL ) {
         gaprnt (0,"Screen Error: Invalid screen number\n");
+        gacusage (scrkey[i]);
         retcod = 1;
         goto retrn;
       }
@@ -619,6 +759,7 @@ FILE *pdefid=NULL;
         if (ch) ch = nxtwrd(ch);
         if (ch==NULL) {
           gaprnt (0,"Screen Error: Missing file name\n");
+          gacusage (scrkey[i]);
           retcod = 1;
           goto retrn;
         }
@@ -635,6 +776,7 @@ FILE *pdefid=NULL;
       gxfrme(9);
     } else {
       gaprnt (0,"Screen Error: Unknown keyword\n");
+      gacusage ("screen");
       retcod = 1;
       goto retrn;
     }
@@ -643,11 +785,13 @@ FILE *pdefid=NULL;
   else if (cmpwrd("close",cmd)) {
     if ((cmd=nxtwrd(cmd)) == NULL) {
       gaprnt (0,"Close Error: Missing file number\n");
+      gacusage ("close");
       retcod = 1;
       goto retrn;
     }
     if (intprs(cmd,&(fnum)) == NULL ) {
       gaprnt (0,"Close Error: Invalid file number\n");
+      gacusage ("close");
       retcod = 1;
       goto retrn;
     }
@@ -713,6 +857,8 @@ FILE *pdefid=NULL;
     }
     if (rc==99) {
       gaprnt (0,"Invalid option on clear command\n");
+      gacusage ("clear");
+      retcod = 1;   /* ARPAL 2.2.5-28: was 0 */
       goto retrn;
     }
     /* clear the frame and X-related other options */
@@ -724,12 +870,10 @@ FILE *pdefid=NULL;
     else if (rc==3) gxfrme(7);
     else if (rc==4) gxhfrm(0);
     else if (rc>4 && rc<8) {
-      if ((cmd=nxtwrd(cmd)) == NULL) {
+      if ((cmd=nxtwrd(cmd)) == NULL || intprs(cmd,&(fnum)) == NULL) {
         gaprnt (0,"Invalid or missing widget number on clear command\n");
-        goto retrn;
-      }
-      if (intprs(cmd,&(fnum)) == NULL ) {
-        gaprnt (0,"Invalid or missing widget number on clear command\n");
+        gacusage (rc==5 ? "clear button" : (rc==6 ? "clear rband" : "clear dropmenu"));
+        retcod = 1;   /* ARPAL 2.2.5-28: was 0 */
         goto retrn;
       }
       dsubs->gxrs1wd (rc-4, fnum);
@@ -771,6 +915,7 @@ FILE *pdefid=NULL;
   else if (cmpwrd("run",cmd)) {
     if ((cmd=nxtwrd(com)) == NULL) {
       gaprnt (0,"RUN error:  No file name specified\n");
+      gacusage ("run");
       retcod = 1;
       goto retrn;
     }
@@ -788,6 +933,8 @@ FILE *pdefid=NULL;
   else if (cmpwrd("disable",cmd)) {
     if ((cmd=nxtwrd(com)) == NULL) {
       gaprnt(0,"DISABLE error: Missing keyword\n");
+      gacusage ("disable");
+      retcod = 1;   /* ARPAL 2.2.5-28: was 0 */
       goto retrn;
     }
     else {
@@ -808,17 +955,21 @@ FILE *pdefid=NULL;
         if (pcm->sfile) fclose(pcm->sfile);
         pcm->sfile = NULL;
       }
-      else gaprnt (0,"DISABLE error: Invalid keyword\n");
+      else {
+        gaprnt (0,"DISABLE error: Invalid keyword\n");
+        gacusage ("disable");
+        retcod = 1;   /* ARPAL 2.2.5-28: was 0 */
+      }
     }
     goto retrn;
   }
   else if (cmpwrd("redraw",cmd)) {
-    gardrw (com,pcm);
+    retcod = gardrw (com,pcm);   /* ARPAL 2.2.5-28: rc was ignored */
     gxfrme (9);
     goto retrn;
   }
   else if (cmpwrd("draw",cmd)) {
-    gadraw (com,pcm);
+    retcod = gadraw (com,pcm);   /* ARPAL 2.2.5-28: rc was ignored */
     gxsignal (1);        /* tell rendering layer and metabuffer draw is done */
     gxfrme (9);          /* flush X request buffer */
     goto retrn;
@@ -828,9 +979,13 @@ FILE *pdefid=NULL;
     goto retrn;
   }
   else if (cmpwrd("gxprint",cmd) || cmpwrd("printim",cmd)) {
+    char *gpkey;           /* ARPAL 2.2.5-28: command name for gacusage */
+    gaint gpbad = 0;       /* invalid options found */
+    gpkey = cmpwrd("printim",cmd) ? "printim" : "gxprint";
     /* check for output file name */
     if ((ch=nxtwrd(com)) == NULL) {   
       gaprnt (0,"GXPRINT error:  missing output file name\n");
+      gacusage (gpkey);
       retcod = 1;
       goto retrn;
     }
@@ -926,6 +1081,7 @@ FILE *pdefid=NULL;
       else if (*cmd=='x') {
         if (intprs(cmd+1,&(xin)) == NULL ) {
           gaprnt (0,"GXPRINT error:  Invalid x option; ignored\n");
+          gpbad = 1;
           xin = -999;
         }
       }
@@ -933,6 +1089,7 @@ FILE *pdefid=NULL;
       else if (*cmd=='y') {
         if (intprs(cmd+1,&(yin)) == NULL ) {
           gaprnt (0,"GXPRINT error: Invalid y option; ignored\n");
+          gpbad = 1;
           yin = -999;
         }
       }
@@ -950,9 +1107,11 @@ FILE *pdefid=NULL;
       }
       else {
         gaprnt (0,"GXPRINT error: Invalid option; ignored\n");
+        gpbad = 1;
       }
     }    
     /* done parsing options */
+    if (gpbad) gacusage (gpkey);
 
     /* try to divine the format from the output filename extension */
     if (fmtflg == 0) {
@@ -978,6 +1137,7 @@ FILE *pdefid=NULL;
     }
     if (fmtflg == 0) {
       gaprnt (0,"GXPRINT error: Unable to determine output format\n");
+      if (!gpbad) gacusage (gpkey);
       retcod = 1;
       goto retrn;
     }
@@ -1113,6 +1273,7 @@ FILE *pdefid=NULL;
   else if (cmpwrd("open",cmd)) {
     if ((cmd=nxtwrd(com)) == NULL) {
       gaprnt (0,"OPEN error:  missing data description file name\n");
+      gacusage ("open");
       retcod = 1;
       goto retrn;
     }
@@ -1125,6 +1286,7 @@ FILE *pdefid=NULL;
   } else if (cmpwrd("sdfopen", cmd)) {
     if ((cmd = nxtwrd(com)) == NULL) {
       gaprnt(0, "SDFOPEN error:  missing self-describing file pathname\n") ;
+      gacusage ("sdfopen");
       retcod = 1;
       goto retrn;
     }
@@ -1135,6 +1297,7 @@ FILE *pdefid=NULL;
   else if (cmpwrd("xdfopen", cmd)) {
     if ((cmd = nxtwrd(com)) == NULL) {
         gaprnt(0, "XDFOPEN error:  missing data descriptor file name\n") ;
+        gacusage ("xdfopen");
         retcod = 1 ;
         goto retrn ;
     }
@@ -1173,7 +1336,7 @@ FILE *pdefid=NULL;
   }
   else if (cmpwrd("undefine",cmd)) {
     if (pcm->pfid==NULL) {
-      gaprnt (0,"DEFINE error: no file open yet\n");
+      gaprnt (0,"UNDEFINE error: no file open yet\n");
       retcod = 1;
       goto retrn;
     }
@@ -1206,23 +1369,26 @@ FILE *pdefid=NULL;
     if (pcm->pfid->ppflag==7 || pcm->pfid->ppflag==8) {
       gaprnt (0,"PDEFWRITE error: default file already has an external PDEF file\n"); retcod=1; goto retrn;} 
 
-    /* Get the name of the output file and open it */
-    if ((cmd=nxtwrd(cmd)) != NULL) {
-      if (strlen(cmd) < 256) {
-        getwrd(pdefname,cmd, 255);
-      } else {
-        gaprnt (0,"PDEFWRITE error: name of output file is missing \n"); retcod=1; goto retrn;}
+    /* Get the name of the output file and open it.  ARPAL 2.2.5-28: the name
+       is the mixed case word (it was lower cased) and must be given (without
+       it an uninitialized name was opened) */
+    if ((ch=nxtwrd(com)) == NULL) {
+      gaprnt (0,"PDEFWRITE error: name of output file is missing \n");
+      gacusage ("pdefwrite");
+      retcod=1; goto retrn;
     }
+    getwrd(pdefname,ch,255);
     if ((pdefid = fopen (pdefname, "w"))==NULL) { 
       gaprnt(0,"PDEFWRITE error: failed to open output file \n"); retcod=1; goto retrn;}
 
     /* allocate memory for grids to be written out to file */
+    ival = jval = rvals = NULL;
     size = pcm->pfid->dnum[0] * pcm->pfid->dnum[1];
-    if ((ivals = (gafloat*)galloc(size*sizeof(gafloat),"ppivals"))==NULL) {retcod=1; goto retrn;}
-    if ((jvals = (gafloat*)galloc(size*sizeof(gafloat),"ppjvals"))==NULL) {retcod=1; goto retrn;}
-    if ((rvals = (gafloat*)galloc(size*sizeof(gafloat),"pprvals"))==NULL) {retcod=1; goto retrn;}
+    if ((ivals = (gafloat*)galloc(size*sizeof(gafloat),"ppivals"))==NULL) goto pderr;
     ival = ivals;  /* save these initial pointers for the fwrite commands */
+    if ((jvals = (gafloat*)galloc(size*sizeof(gafloat),"ppjvals"))==NULL) goto pderr;
     jval = jvals;
+    if ((rvals = (gafloat*)galloc(size*sizeof(gafloat),"pprvals"))==NULL) goto pderr;
 
     /* Fill grids of file offsets and weights (dx,dy) calculated for pdef grid interpolation */
     ioff = pcm->pfid->ppi[0]; 
@@ -1241,14 +1407,14 @@ FILE *pdefid=NULL;
         ioff++; dx++; dy++; ivals++; jvals++;
       }
     }
-    rc = fwrite(ival, sizeof(gafloat), size, pdefid); if (rc!=size) {retcod=1; goto retrn;}
-    rc = fwrite(jval, sizeof(gafloat), size, pdefid); if (rc!=size) {retcod=1; goto retrn;}
+    rc = fwrite(ival, sizeof(gafloat), size, pdefid); if (rc!=size) goto pderr;
+    rc = fwrite(jval, sizeof(gafloat), size, pdefid); if (rc!=size) goto pderr;
     /* Fill the grid of rotation values, then write it out */
     if (pcm->pfid->ppwrot)
       for (i=0; i<size; i++) *(rvals+i) = (gafloat)(*(pcm->pfid->ppw+i));
     else
       for (i=0; i<size; i++) *(rvals+i) = -999;
-    rc = fwrite(rvals, sizeof(gafloat), size, pdefid); if (rc!=size) {retcod=1; goto retrn;}
+    rc = fwrite(rvals, sizeof(gafloat), size, pdefid); if (rc!=size) goto pderr;
 
     fclose(pdefid);
     snprintf(pout,1255,"pdef %d %d bilin stream binary-",pcm->pfid->ppisiz,pcm->pfid->ppjsiz);
@@ -1268,6 +1434,15 @@ FILE *pdefid=NULL;
 
     retcod = 0;
     goto retrn;
+
+pderr:   /* ARPAL 2.2.5-28: memory or write error, file closed and memory freed */
+    gaprnt (0,"PDEFWRITE error: unable to write the output file\n");
+    fclose(pdefid);
+    if (ival!=NULL) gree(ival,"f194a");
+    if (jval!=NULL) gree(jval,"f194a");
+    if (rvals!=NULL) gree(rvals,"f194a");
+    retcod = 1;
+    goto retrn;
   }
   else {
     if (pcm->impcmd) {
@@ -1281,6 +1456,7 @@ FILE *pdefid=NULL;
     gaprnt (0,"Unknown command: ");
     gaprnt (0,cmd);
     gaprnt (0,"\n");
+    gaunkcmd (cmd);
     retcod = 1;
     goto retrn;
   }
@@ -1481,6 +1657,7 @@ size_t sz;
 
   if ((cmd=nxtwrd(cmd)) == NULL) {
     gaprnt (0,"REDRAW error: Missing operand\n");
+    gacusage ("redraw");
     return (1);
   }
   getwrd (oper,cmd,10);
@@ -1519,26 +1696,42 @@ size_t sz;
         while (*(cmd+btn.len)) btn.len++;
 	sz = btn.len+1;
         btn.ch = (char *)galloc(sz,"btn1");
-        *(btn.ch+btn.len) = '\0';
         if (btn.ch==NULL) {
           gaprnt(0,"Memory allocation error; DRAW BUTTON cmd\n");
           return(1);
         }
+        *(btn.ch+btn.len) = '\0';
         for (i=0; i<btn.len; i++) *(btn.ch+i) = *(cmd+i);
       }
     }
     dsubs->gxdpbn(num, &btn, sflg, 0, state);
   } else {
     gaprnt (0,"REDRAW error:  Invalid operand\n");
+    gacusage ("redraw");
     return(1);
   }
   return (0);
 
   errrbn:
-  gaprnt (0,"REDRAW error: Syntax is REDRAW BUTTON number state flag text\n");
+  gaprnt (0,"REDRAW error: Missing or invalid arguments\n");
+  gacusage ("redraw");
   return (1);
 }
 
+
+/* ARPAL 2.2.5-28: syntax error of draw <oper>: message and usage */
+static void gadrwerr (char *oper) {
+char key[24];
+  gaprnt (0,"DRAW error: Missing or invalid arguments\n");
+  snprintf(key,23,"draw %s",oper);
+  gacusage (key);
+}
+
+/* unknown command: suggest the closest commands (also used by gscrpt.c
+   when an unknown command is tried as a script) */
+void gaunkcmd (char *cmd) {
+  gasuggest (cmd, cmdopts, "", "commands", 0);
+}
 
 /* handle draw command */
 
@@ -1565,6 +1758,7 @@ char shparg[4096];
   /* Check initial operands */
   if ((cmd=nxtwrd(cmd)) == NULL) {
     gaprnt (0,"DRAW error: Missing operand\n");
+    gacusage ("draw");
     return (1);
   }
   getwrd (oper,cmd,10);
@@ -1604,18 +1798,17 @@ char shparg[4096];
     while (*(cmd+btn.len)) btn.len++;
     sz = btn.len+1;
     btn.ch = (char *)galloc(sz,"btn2");
-    *(btn.ch+btn.len) = '\0';
     if (btn.ch==NULL) {
       gaprnt(0,"Memory allocation error; DRAW BUTTON cmd\n");
       return(1);
     }
+    *(btn.ch+btn.len) = '\0';
     for (i=0; i<btn.len; i++) *(btn.ch+i) = *(cmd+i);
     dsubs->gxdpbn(cnt, &btn, 0, 0, -1);
     return (0);
 
     errbn:
-    gaprnt (0,"DRAW error: Syntax is DRAW BUTTON number x y w h ");
-    gaprnt (0,"string\n");
+    gadrwerr (oper);
     return (1);
   }
 
@@ -1649,11 +1842,11 @@ char shparg[4096];
     while (*(cmd+dmu.len)) dmu.len++;
     sz = dmu.len+1;
     dmu.ch = (char *)galloc(sz,"dmu1");
-    *(dmu.ch+dmu.len) = '\0';
     if (dmu.ch==NULL) {
       gaprnt(0,"Memory allocation error; DRAW DROPMENU cmd\n");
       return(1);
     }
+    *(dmu.ch+dmu.len) = '\0';
     for (i=0; i<dmu.len; i++) {
       *(dmu.ch+i) = *(cmd+i);
       if (*(dmu.ch+i)=='|') *(dmu.ch+i) = '\0';
@@ -1662,8 +1855,7 @@ char shparg[4096];
     return (0);
 
     errpm:
-    gaprnt (0,"DRAW error: Syntax is DRAW DROPMENU number x y w h ");
-    gaprnt (0,"string | string | ...\n");
+    gadrwerr (oper);
     return (1);
   }
 
@@ -1691,8 +1883,7 @@ char shparg[4096];
     return (0);
 
     errwx:
-    gaprnt (0,"DRAW error: Syntax is DRAW WXSYM sym x y siz <color <thickness>>");
-    gaprnt (0,"<color <thick> >\n");
+    gadrwerr (oper);
     return (1);
   }
   if (cmpwrd("string",oper)) {
@@ -1721,7 +1912,7 @@ char shparg[4096];
     return (0);
 
     errst:
-    gaprnt (0,"DRAW error: Syntax is DRAW STRING x y string\n");
+    gadrwerr (oper);
     return (1);
   }
   if (cmpwrd("rec",oper)) {
@@ -1745,16 +1936,16 @@ char shparg[4096];
     return (0);
 
     errrc:
-    gaprnt (0,"DRAW error: Syntax is DRAW REC xlo ylo xhi yhi\n");
+    gadrwerr (oper);
     return (1);
   }
   if (cmpwrd("circ",oper) || cmpwrd("circf",oper)) {
     if ((cmd = nxtwrd (cmd)) == NULL) goto errcirc;
-    if (getdbl(cmd,&x) == NULL ) goto errrc;
+    if (getdbl(cmd,&x) == NULL ) goto errcirc;   /* ARPAL 2.2.5-28: was errrc (DRAW REC) */
     if ((cmd = nxtwrd (cmd)) == NULL) goto errcirc;
-    if (getdbl(cmd,&y) == NULL ) goto errrc;
+    if (getdbl(cmd,&y) == NULL ) goto errcirc;
     if ((cmd = nxtwrd (cmd)) == NULL) goto errcirc;
-    if (getdbl(cmd,&r) == NULL ) goto errrc;
+    if (getdbl(cmd,&r) == NULL ) goto errcirc;
     gxwide (pcm->linthk);
     gxcolr (pcm->lincol);
     gxstyl (pcm->linstl);
@@ -1765,10 +1956,7 @@ char shparg[4096];
     return (0);
 
     errcirc:
-    if (cmpwrd("circf",oper)) 
-      gaprnt (0,"DRAW error: Syntax is DRAW CIRCF x y radius\n");
-    else
-      gaprnt (0,"DRAW error: Syntax is DRAW CIRC x y radius\n");
+    gadrwerr (oper);
     return (1);
   }
 
@@ -1793,7 +1981,7 @@ char shparg[4096];
     ccmd = cmd;
     while ( (ccmd = nxtwrd (ccmd)) != NULL) i++;
     if (i<1) {
-      gaprnt(0,"DRAW error: Syntax is DRAW SHP filename ... \n"); return (1);
+      gadrwerr (oper); return (1);
     }
     cmd=nxtwrd(cmd);
 
@@ -1804,11 +1992,11 @@ char shparg[4096];
     /* parse user-specified range of shapes to draw */
     if (i>1) {
       cmd=nxtwrd(cmd);
-      if (intprs(cmd,&ival)==NULL) return(1);
+      if (intprs(cmd,&ival)==NULL) { gadrwerr (oper); return(1); }   /* ARPAL 2.2.5-28: no message */
       begshp=ival;
       if (i>2) {
 	cmd=nxtwrd(cmd);
-	if (intprs(cmd,&ival)==NULL) return(1);
+	if (intprs(cmd,&ival)==NULL) { gadrwerr (oper); return(1); }
 	endshp=ival;
       }
       else endshp = begshp;
@@ -2011,7 +2199,7 @@ char shparg[4096];
     ccmd = cmd;
     while ( (ccmd = nxtwrd (ccmd)) != NULL) i++;
     if (i<6) {
-      gaprnt (0,"DRAW error: Syntax is DRAW POLYF x1 y1 x2 y2 ...\n");
+      gadrwerr (oper);
       return (1);
     }
     sz = sizeof(gadouble)*(i+2);
@@ -2024,6 +2212,7 @@ char shparg[4096];
     while ( (cmd = nxtwrd(cmd)) != NULL) {
       if (getdbl(cmd,xy+i) == NULL ) {
         gaprnt (0,"DRAW error: Invalid polyf coordinate\n");
+        gacusage (cmpwrd("mappoly",oper) ? "draw mappoly" : "draw polyf");
         gree(xy,"f202");
         return(1);
       }
@@ -2048,7 +2237,7 @@ char shparg[4096];
          cannot think of any reason to allow for other dimension
          environments. */
 
-      if (pcm->xdim!=0 && pcm->ydim!=1) {
+      if (pcm->xdim!=0 || pcm->ydim!=1) {   /* ARPAL 2.2.5-28: was && */
         gree(xy,"f203");
         gaprnt (0,"DRAW MAPPOLY error: Invalid Dimension Environment\n");
         gaprnt (0,"                    X and Y must be varying\n");
@@ -2110,7 +2299,7 @@ char shparg[4096];
     return (0);
 
     errfc:
-    gaprnt (0,"DRAW error: Syntax is DRAW RECF xlo ylo xhi yhi\n");
+    gadrwerr (oper);
     return (1);
   }
   if (cmpwrd("line",oper)) {
@@ -2131,13 +2320,15 @@ char shparg[4096];
     return (0);
 
     errln:
-    gaprnt (0,"DRAW error: Syntax is DRAW LINE x1 y1 x2 y2\n");
+    gadrwerr (oper);
     return (1);
     errln2:
     gaprnt (0,"DRAW error: Invalid LINE coordinate\n");
+    gacusage ("draw line");
     return (1);
     errln3:
     gaprnt (0,"DRAW LINE error: Missing Y coordinate\n");
+    gacusage ("draw line");
     return (1);
   }
   if (cmpwrd("mark",oper)) {
@@ -2156,7 +2347,7 @@ char shparg[4096];
     return (0);
 
     errmk:
-    gaprnt (0,"DRAW error: Syntax is DRAW MARK marktype x y size\n");
+    gadrwerr (oper);
     return (1);
   }
   if (cmpwrd("title",oper) || cmpwrd("xlab",oper) ||
@@ -2167,6 +2358,7 @@ char shparg[4096];
 
     if ((cmd=nxtwrd(cmd)) == NULL) {
       gaprnt (0,"DRAW error: Missing character string \n");
+      gacusage (cmpwrd("title",oper) ? "draw title" : (cmpwrd("xlab",oper) ? "draw xlab" : "draw ylab"));
       return (1);
     }
 
@@ -2174,7 +2366,7 @@ char shparg[4096];
     c1 = cmd;
     c2 = chars;
     cflg = 1;
-    while (*c1!='\0' && *c1!='\n') {
+    while (*c1!='\0' && *c1!='\n' && c2<chars+248) {   /* ARPAL 2.2.5-28: chars[250] */
       if (cflg && *c1==' ') c1++;
       else {
         *c2 = *c1;
@@ -2247,6 +2439,8 @@ char shparg[4096];
     return (0);
   }
   gaprnt (0,"DRAW error:  Invalid operand\n");
+  gasuggest (oper, drawopts, "draw ", "DRAW options", 0);
+  gacusage ("draw");
   return (1);
 }
 
@@ -2256,8 +2450,9 @@ gaint gaenab (char *cmd, struct gacmn *pcm) {
 gaint rc;
 char cc[256], *ch;
 
-  for (rc=0; rc<190; rc++) cc[rc] = *(cmd+rc);
-  cc[40]='\0';
+  /* ARPAL 2.2.5-28: stop at the end of the command (190 bytes were copied) */
+  for (rc=0; rc<40 && *(cmd+rc); rc++) cc[rc] = *(cmd+rc);
+  cc[rc]='\0';
   lowcas (cc);
   if ((ch=nxtwrd(cc)) == NULL) {
     gaprnt (0,"ENABLE error: Missing operand\n");
@@ -2363,6 +2558,7 @@ gaint rc, savflg, ret;
 
   if ((cmd=nxtwrd(cmd)) == NULL) {
     gaprnt (0,"EXEC error:  missing file name \n");
+    gacusage ("exec");
     ret = 1;
     goto retrn;
   }
@@ -2465,10 +2661,13 @@ gaint i;
   /* Get the define name */
   if ((cmd=nxtwrd(cmd)) == NULL) {
     gaprnt (0,"UNDEFINE error:  name is missing \n");
+    gacusage ("undefine");
     return(1);
   }
   i=0;
-  while (*cmd!='\0' && *cmd!='\n') {
+  /* ARPAL 2.2.5-28: the name ends at the first blank (the whole rest of
+     the line was taken, so 'undefine a b' looked for "a b") */
+  while (*cmd!='\0' && *cmd!='\n' && *cmd!=' ' && *cmd!='\t') {
     name[i] = *cmd;
     cmd++; i++;
     if (i>16) break;
@@ -2596,11 +2795,11 @@ char *gru;
 
 err:
   if (flag) {
-    gaprnt(0,"SET DEFVAL Error: Syntax is: ");
-    gaprnt(0,"set defval name i j value (value may be \"missing\")\n");
+    gaprnt(0,"SET DEFVAL Error: Missing or invalid arguments\n");
+    gacusage ("set defval");
   } else {
-    gaprnt(0,"QUERY DEFVAL Error: Syntax is: ");
-    gaprnt(0,"query defval name i j\n");
+    gaprnt(0,"QUERY DEFVAL Error: Missing or invalid arguments\n");
+    gacusage ("q defval");
   }
   return(1);
 }
@@ -2618,6 +2817,7 @@ char name[20];
   /* Get the name of the defined grid (2nd arg) */
   if ((cmd=nxtwrd(cmd)) == NULL) {
     gaprnt (0,"MODIFY error:  name is missing \n");
+    gacusage ("modify");
     return (1);
   }
 
@@ -2640,6 +2840,7 @@ char name[20];
   /* Take action based on 3rd argument */
   if ((cmd=nxtwrd(cmd)) == NULL) {
     gaprnt (0,"MODIFY error:  Action keyword is missing\n");
+    gacusage ("modify");
     return (1);
   }
   else if (cmpwrd("seasonal",cmd) || cmpwrd("diurnal",cmd)) {
@@ -2685,6 +2886,7 @@ char name[20];
     gaprnt (0,"  Operand = ");
     gaprnt (0,cmd);
     gaprnt (0,"\n");
+    gacusage ("modify");
     return (1);
   }
 
@@ -2728,6 +2930,7 @@ char name[20];
   if (!impf) {
     if ((cmd=nxtwrd(cmd)) == NULL) {
       gaprnt (0,"DEFINE error:  name is missing \n");
+      gacusage ("define");
       goto retrn;
     }
   }
@@ -2742,11 +2945,13 @@ char name[20];
   if (*cmd!='=') {
     gaprnt (0,"DEFINE error: Failed to find '=' after parsing the defined variable name \n");
     gaprnt (0,"              The name may be too long or contain non-alphanumeric characters \n");
+    gacusage ("define");
     goto retrn;
   }
   cmd++;
   if (*cmd=='\0') {
     gaprnt (0,"DEFINE error: Missing expression\n");
+    gacusage ("define");
     goto retrn;
   }
 
@@ -3241,10 +3446,12 @@ gadouble minvals[4], maxvals[4],dval;
     gaprnt (2,"  q attr     Returns global and variable attributes for an open file\n");
     gaprnt (2,"  q cache    Returns netcdf4/hdf5 cache size for a particular file \n");
     gaprnt (2,"  q cachesf  Returns global cache scale factor\n");
+    gaprnt (2,"  q calendar Returns the calendar mode (standard or 365-day)\n");
     gaprnt (2,"  q config   Returns GrADS configuration information\n");
     gaprnt (2,"  q ctlinfo  Returns contents of data descriptor file\n");
     gaprnt (2,"  q contours Returns colors and levels of line contours\n");
     gaprnt (2,"  q dbf      Lists contents of a shapefile attribute database\n");
+    gaprnt (2,"  q dbuff    Returns the double buffering mode\n");
     gaprnt (2,"  q define   Lists currently defined variables\n");
     gaprnt (2,"  q defval   Returns value of a defined variable at a point\n");
     gaprnt (2,"  q dialog   Launches a dialog box\n");
@@ -3255,8 +3462,10 @@ gadouble minvals[4], maxvals[4],dval;
     gaprnt (2,"  q files    Lists all open files\n");
     gaprnt (2,"  q font     Returns info about a particular font \n");
     gaprnt (2,"  q fwrite   Returns status of fwrite output file\n");
+    gaprnt (2,"  q gxconfig Returns the graphics plug-ins in use\n");
     gaprnt (2,"  q gxinfo   Returns graphics environment info\n");
     gaprnt (2,"  q gxout    Gives current gxout settings\n");
+    gaprnt (2,"  q ll2xy    Converts lon/lat to XY screen coordinates\n");
     gaprnt (2,"  q pos      Waits for mouse click, returns position and widget info\n");
     gaprnt (2,"  q rgb      Returns the colors 0-15 and those defined with set rgb\n");
     gaprnt (2,"  q sdfwrite Returns status of self-describing fwrite options\n");
@@ -3266,9 +3475,10 @@ gadouble minvals[4], maxvals[4],dval;
     gaprnt (2,"  q string   Returns width of a string\n");
     gaprnt (2,"  q time     Returns info about time settings\n");
     gaprnt (2,"  q udpt     Returns list of user defined plug-ins\n");
+    gaprnt (2,"  q udxt     Returns list of user defined extensions\n");
     gaprnt (2,"  q undef    Returns output undef value \n");
     gaprnt (2,"  q xinfo    Returns characteristics of graphics display window\n");
-    gaprnt (2,"  q xy2w     Converst XY screen to world coordinates\n");
+    gaprnt (2,"  q xy2w     Converts XY screen to world coordinates\n");
     gaprnt (2,"  q xy2gr    Converts XY screen to grid coordinates\n");
     gaprnt (2,"  q w2xy     Converts world to XY screen coordinates\n");
     gaprnt (2,"  q w2gr     Converts world to grid coordinates\n");
@@ -3313,6 +3523,7 @@ gadouble minvals[4], maxvals[4],dval;
       if (intprs(arg,&fn) == NULL || fn<0 || fn>=COLORMAX) {
         snprintf(pout,1255,"QUERY RGB Error: color number must be between 0 and %d\n",COLORMAX-1);
         gaprnt (0,pout);
+        gacusage ("q rgb");
         return (1);
       }
       if (fn>15 && !gxdbqset(fn)) {
@@ -3362,10 +3573,12 @@ gadouble minvals[4], maxvals[4],dval;
     } else {
       if (intprs(arg,&fn) == NULL ) {
         gaprnt (0,"Invalid QUERY FONT argument -- it should be a number from 0 to 99.\n");
+        gacusage ("q font");
         return (1);
       }
       if (fn<0 || fn>99) {
         gaprnt (0,"Invalid QUERY FONT argument -- it should be a number from 0 to 99.\n");
+        gacusage ("q font");
         return (1);
       }
     }
@@ -3413,6 +3626,7 @@ gadouble minvals[4], maxvals[4],dval;
       /* get the file number */
       if (intprs(arg,&fnum) == NULL ) {
         gaprnt(0,"QUERY CACHE Error: invalid argument \n");
+        gacusage ("q cache");
         return (1);
       }
       pfi = pcm->pfi1;
@@ -3449,11 +3663,11 @@ gadouble minvals[4], maxvals[4],dval;
     while (*(arg+dlg.len)) dlg.len++;
     sz = dlg.len+1;
     dlg.ch = (char *)galloc(sz,"dlg1");
-    *(dlg.ch+dlg.len) = '\0';
     if (dlg.ch==NULL) {
       gaprnt(0,"Memory allocation error; QUERY DIALOG cmd\n");
      return(1);
     }
+    *(dlg.ch+dlg.len) = '\0';
     for (i=0; i<dlg.len; i++) *(dlg.ch+i) = *(ccc+(arg-cmd)+i);
     ch = dsubs->gxdlg(&dlg);
     if (ch!=NULL) {
@@ -3463,8 +3677,8 @@ gadouble minvals[4], maxvals[4],dval;
     return (0);
 
     errdl:
-    gaprnt (0,"QUERY error: Syntax is QUERY DIALOG x y w h ");
-    gaprnt (0,"string\n");
+    gaprnt (0,"QUERY error: Missing or invalid arguments\n");
+    gacusage ("q dialog");
     return (1);
     
     dialog:
@@ -3483,11 +3697,11 @@ gadouble minvals[4], maxvals[4],dval;
     while (*(arg+dlg.len)) dlg.len++;
     sz = dlg.len+1;
     dlg.ch = (char *)galloc(sz,"dlg2");
-    *(dlg.ch+dlg.len) = '\0';
     if (dlg.ch==NULL) {
       gaprnt(0,"Memory allocation error; QUERY DIALOG cmd\n");
       return(1);
     }
+    *(dlg.ch+dlg.len) = '\0';
     for (i=0; i<dlg.len; i++) *(dlg.ch+i) = *(ccc+(arg-cmd)+i);
     ch = dsubs->gxdlg(&dlg);
     if (ch!=NULL) {
@@ -3515,6 +3729,7 @@ gadouble minvals[4], maxvals[4],dval;
         lab[i] = '\0';
         snprintf(pout,1255,"Invalid QUERY ENS argument: %s \n",lab);
         gaprnt (0,pout);
+        gacusage ("q ens");
         return (1);
       }
       pfi = pcm->pfi1;
@@ -3566,6 +3781,7 @@ gadouble minvals[4], maxvals[4],dval;
         lab[i] = '\0';
         snprintf(pout,1255,"Invalid QUERY ENS_NAME argument: %s \n",lab);
         gaprnt (0,pout);
+        gacusage ("q ens_name");
         return (1);
       }
       pfi = pcm->pfi1;
@@ -3609,6 +3825,7 @@ gadouble minvals[4], maxvals[4],dval;
         lab[i] = '\0';
         snprintf(pout,1255,"Invalid QUERY ENS_LENGTH argument: %s \n",lab);
         gaprnt (0,pout);
+        gacusage ("q ens_length");
         return (1);
       }
       pfi = pcm->pfi1;
@@ -3652,6 +3869,7 @@ gadouble minvals[4], maxvals[4],dval;
         lab[i] = '\0';
         snprintf(pout,1255,"Invalid QUERY ENS_TINIT argument: %s \n",lab);
         gaprnt (0,pout);
+        gacusage ("q ens_tinit");
         return (1);
       }
       pfi = pcm->pfi1;
@@ -3694,6 +3912,7 @@ gadouble minvals[4], maxvals[4],dval;
         lab[i] = '\0';
         snprintf(pout,1255,"Invalid QUERY VARS argument: %s \n",lab);
         gaprnt (0,pout);
+        gacusage ("q vars");
         return (1);
       }
       pfi = pcm->pfi1;
@@ -3784,6 +4003,8 @@ gadouble minvals[4], maxvals[4],dval;
 #if USESHP==1
     if ((arg = nxtwrd (arg)) == NULL) {
       gaprnt(0,"Query Error: Missing shapefile name \n");
+      gacusage ("q shp");
+      return (1);   /* ARPAL 2.2.5-28: was 0 */
     } 
     else {
       getwrd(shparg,ccc+(arg-cmd),4095);      /* use mixed-case version */
@@ -3820,6 +4041,8 @@ gadouble minvals[4], maxvals[4],dval;
 
     if ((arg = nxtwrd (arg)) == NULL) {
       gaprnt(0,"Query Error: Missing shapefile name \n");
+      gacusage ("q dbf");
+      return (1);   /* ARPAL 2.2.5-28: was 0 */
     } 
     else {
       getwrd(shparg,ccc+(arg-cmd),4095);   /* use mixed-case version */
@@ -3882,6 +4105,8 @@ gadouble minvals[4], maxvals[4],dval;
   else if (cmpwrd(arg,"string")) {
     if ((arg = nxtwrd (arg)) == NULL) {
       gaprnt(0,"Query String Error: Missing String\n");
+      gacusage ("q string");
+      return (1);   /* ARPAL 2.2.5-28: was 0 */
     } else {
       i = 0;
       while (*(arg+i)!='\0' && *(arg+i)!='\n') i++;
@@ -3935,7 +4160,7 @@ gadouble minvals[4], maxvals[4],dval;
       gaprnt(2,pout);
       snprintf(pout,1255,"%d ",pcm->zchunk ? pcm->zchunk : 1 );
       gaprnt(2,pout);
-      snprintf(pout,1255,"%d ",pcm->tchunk ? pcm->echunk : 1 );
+      snprintf(pout,1255,"%d ",pcm->tchunk ? pcm->tchunk : 1 );   /* ARPAL 2.2.5-28: printed echunk */
       gaprnt(2,pout);
       snprintf(pout,1255,"%d\n",pcm->echunk ? pcm->echunk : 1 );
       gaprnt(2,pout);
@@ -4144,6 +4369,7 @@ gadouble minvals[4], maxvals[4],dval;
     else snprintf(pout,1255,"Query Error: Syntax is QUERY W2XY %s %s\n",
              cdims[pcm->xdim+1],cdims[pcm->ydim+1]);
     gaprnt (0,pout);
+    gacusage (flag ? "q w2gr" : "q w2xy");
     return (1);
   }
 
@@ -4194,6 +4420,7 @@ gadouble minvals[4], maxvals[4],dval;
     else snprintf(pout,1255,"Query Error: Syntax is QUERY GR2XY %s %s\n",
              ccdims[pcm->xdim],ccdims[pcm->ydim]);
     gaprnt (0,pout);
+    gacusage (flag ? "q gr2w" : "q gr2xy");
     return (1);
   }
 
@@ -4207,7 +4434,8 @@ gadouble minvals[4], maxvals[4],dval;
     gaprnt(2,pout);
     return (0);
     errpp:
-    gaprnt (0,"Query Error: Syntax is QUERY PP2XY ppx ppy\n");
+    gaprnt (0,"QUERY error: Missing or invalid arguments\n");
+    gacusage ("q pp2xy");
     return (1);
   }
 
@@ -4248,8 +4476,8 @@ gadouble minvals[4], maxvals[4],dval;
     }
     return (0);
     errxy:
-    if (flag) gaprnt (0,"Query Error: Syntax is QUERY XY2GR x y\n");
-    else gaprnt (0,"QUERY error: Syntax is QUERY XY2W x y\n");
+    gaprnt (0,"QUERY error: Missing or invalid arguments\n");
+    gacusage (flag ? "q xy2gr" : "q xy2w");
     return (1);
   }
 
@@ -4263,7 +4491,8 @@ gadouble minvals[4], maxvals[4],dval;
     gaprnt (2,pout);
     return (0);
     errll:
-    gaprnt (0,"QUERY error: Syntax is QUERY LL2XY lon lat\n");
+    gaprnt (0,"QUERY error: Missing or invalid arguments\n");
+    gacusage ("q ll2xy");
     return (1);
   }
 
@@ -4302,6 +4531,7 @@ gadouble minvals[4], maxvals[4],dval;
         lab[i] = '\0';
         snprintf(pout,1255,"Invalid QUERY CTLINFO argument: %s \n",lab);
         gaprnt (0,pout);
+        gacusage ("q ctlinfo");
         return (1);
       }
       pfi = pcm->pfi1;
@@ -4471,6 +4701,7 @@ gadouble minvals[4], maxvals[4],dval;
         lab[i] = '\0';
         snprintf(pout,1255,"Invalid QUERY FILE argument: %s \n",lab);
         gaprnt (0,pout);
+        gacusage ("q file");
         return (1);
       }
       pfi = pcm->pfi1;
@@ -4860,6 +5091,7 @@ gadouble minvals[4], maxvals[4],dval;
         lab[i] = '\0';
         snprintf(pout,1255,"Invalid QUERY ATTR argument: %s \n",lab);
         gaprnt (0,pout);
+        gacusage ("q attr");
         return (1);
       }
       pfi = pcm->pfi1;
@@ -5123,6 +5355,9 @@ gadouble minvals[4], maxvals[4],dval;
     lab[i] = '\0';
     snprintf(pout,1255,"Invalid QUERY argument: %s \n",lab);
     gaprnt(0,pout);
+    gasuggest (lab, qopts, "q ", "QUERY options", 0);
+    gaprnt(0,"  q alone lists the options\n");
+    return (1);   /* ARPAL 2.2.5-28: was 0 */
   }
   return (0);
 }
@@ -5237,7 +5472,7 @@ size_t sz;
 collerr1:
 
   gaprnt (0,"Collect command error:  Invalid Syntax\n");
-  gaprnt (0,"  Format is:  collect n expr\n");
+  gacusage ("collect");
   return (1);
 
 collerr2:
@@ -5264,6 +5499,7 @@ static gaint dcolor[10] = {-1, 1, 3, 7, 2, 6, 9, 10, 11, 12 };
   rcode = 1;
   if ((cmd=nxtwrd(cmd)) == NULL) {
     gaprnt (0,"Display command error:  No expression provided\n");
+    gacusage ("display");
     return (1);
   }
   garemb (cmd);
@@ -8001,7 +8237,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     gaprnt (0,"  Operand = ");
     gaprnt (0,cmd);
     gaprnt (0,"\n");
-    gasetsug (cmd);
+    gasuggest (cmd, setopts, "set ", "SET options", 1);
     return (1);
   }
   return (0);
@@ -8011,7 +8247,7 @@ err:
   if (kwrd>=0 && kwrd<=130) {
     snprintf(pout,1255,"for %s option\n",kwds[kwrd]);
     gaprnt (0,pout);
-    gausage (kwrd);
+    gasetusage (kwrd);
   } else gaprnt (0,"\n");
   return (1);
 
@@ -8019,31 +8255,15 @@ errf:
   gaprnt (0,"SET Error:  No files open yet\n");
   return (1);
 
+/* ARPAL 2.2.5-28: the syntax errors of xlopts/ylopts/clopts, xlpos/ylpos,
+   rband, fill and dropmenu print the same message and usage as the others
+   (before: own messages, some without the new line) */
 xlerr:
-  gaprnt (0,"SET XLOPTS(YLOPTS,CLOPTS) Syntax Error");
-  gaprnt (0,"  Syntax is: SET XLOPTS color thickness size");
-  return (1);
-
 xlerr2:
-  gaprnt (0,"SET XLPOS(YLPOS) Syntax Error");
-  gaprnt (0,"  Syntax is: SET XLPOS offset side\n");
-  return (1);
-
 rbberr:
-  gaprnt (0,"SET RBAND Syntax Error.");
-  gaprnt (0,"  Syntax is: SET RBAND num type xlo ylo xhi yhi\n");
-  return (1);
-
 pterr:
-  gaprnt (0,"SET FILL Syntax Error.");
-  gaprnt (0,"  Syntax is: SET FILL type [density] [angle]\n");
-  return (1);
-
 drerr:
-  gaprnt (0,"SET DROPMENU Syntax Error.");
-  gaprnt (0,"  Syntax is: SET DROPMENU fc bc oc1 oc2 tfc tbc toc1 toc2\n");
-  gaprnt (0,"      bfc bbc boc1 boc2 soc1 soc2 thick\n");
-  return (1);
+  goto err;
 }
 
 /* Open a data set by reading the descriptor file for that
@@ -8760,7 +8980,8 @@ char *filename={"grads.sdfwrite.nc"};
 
   /* Get the name of the defined grid */
   if ((cmd=nxtwrd(cmd)) == NULL) {
-    gaprnt (0,"ncwrite error: name of defined grid is missing \n");
+    gaprnt (0,"SDFWRITE error: name of defined grid is missing \n");
+    gacusage ("sdfwrite");
     goto err;
   }
   /* copy defined variable name */
@@ -8775,7 +8996,7 @@ char *filename={"grads.sdfwrite.nc"};
   pdf = pcm->pdf1;
   while (pdf!=NULL && !cmpwrd(name,pdf->abbrv)) pdf = pdf->pforw;
   if (pdf==NULL) {
-    snprintf(pout,1255,"ncwrite error: defined grid %s not found\n",name);
+    snprintf(pout,1255,"SDFWRITE error: defined grid %s not found\n",name);
     gaprnt (0,pout);
     goto err;
   }
@@ -8792,7 +9013,7 @@ char *filename={"grads.sdfwrite.nc"};
   else
     rc = nc_create(filename, NC_CLOBBER, &i);
   if (rc) {
-    snprintf(pout,1255,"ncwrite error from nc_create (filename is %s): \n",filename);
+    snprintf(pout,1255,"SDFWRITE error from nc_create (filename is %s): \n",filename);
     gaprnt (0,pout);
     handle_error(rc);
     goto err;
@@ -8916,7 +9137,7 @@ char *filename={"grads.sdfwrite.nc"};
 
   /* Check to make sure at least one dimension is varying */
   if (nvdims==0) {
-    gaprnt(0,"ncwrite error: defined variable has no varying dimensions\n");
+    gaprnt(0,"SDFWRITE error: defined variable has no varying dimensions\n");
     goto err;
   }
 
@@ -8942,7 +9163,7 @@ char *filename={"grads.sdfwrite.nc"};
     rc = nc_def_var(pcm->ncwid, name, NC_FLOAT, nvdims, dimids, &varid);
   }
   if (rc) {
-    snprintf(pout,1255,"ncwrite error from nc_def_var (%s): \n ",name);
+    snprintf(pout,1255,"SDFWRITE error from nc_def_var (%s): \n ",name);
     gaprnt(0,pout);
     handle_error(rc);
     goto err;
@@ -8963,7 +9184,7 @@ char *filename={"grads.sdfwrite.nc"};
     /* define variable as chunked */
     rc = nc_def_var_chunking (pcm->ncwid, varid, NC_CHUNKED, chunksize);
     if (rc) {
-      snprintf(pout,1255,"ncwrite error from nc_def_var_chunking (%s): \n ",name);
+      snprintf(pout,1255,"SDFWRITE error from nc_def_var_chunking (%s): \n ",name);
       gaprnt(0,pout);
       handle_error(rc);
       goto err;
@@ -8973,7 +9194,7 @@ char *filename={"grads.sdfwrite.nc"};
     /* compression settings: shuffle on, deflate level 1 */
     rc = nc_def_var_deflate (pcm->ncwid, varid, 1, 1, 1); 
     if (rc) {
-      snprintf(pout,1255,"ncwrite error from nc_def_var_deflate (%s): \n ",name);
+      snprintf(pout,1255,"SDFWRITE error from nc_def_var_deflate (%s): \n ",name);
       gaprnt(0,pout);
       handle_error(rc);
       goto err;
@@ -8993,7 +9214,7 @@ char *filename={"grads.sdfwrite.nc"};
     rc = nc_put_att_float(pcm->ncwid, varid, "_FillValue", NC_FLOAT, 1, &flundef);
   }
   if (rc) {
-    snprintf(pout,1255,"ncwrite error from nc_put_att (%s): \n ",name);
+    snprintf(pout,1255,"SDFWRITE error from nc_put_att (%s): \n ",name);
     gaprnt(0,pout);
     handle_error(rc);
     goto err;
@@ -9005,7 +9226,7 @@ char *filename={"grads.sdfwrite.nc"};
   /* End define mode. */
   rc = nc_enddef(pcm->ncwid);
   if (rc) {
-    gaprnt(0,"ncwrite error from nc_enddef: \n ");
+    gaprnt(0,"SDFWRITE error from nc_enddef: \n ");
     handle_error(rc);
     goto err;
   }
@@ -9035,7 +9256,7 @@ char *filename={"grads.sdfwrite.nc"};
     /* write the grid of doubles */
     rc = nc_put_vara_double(pcm->ncwid, varid, start, count, pfi->rbuf);
     if (rc) {
-      gaprnt(0,"ncwrite error from nc_put_vara_double: \n ");
+      gaprnt(0,"SDFWRITE error from nc_put_vara_double: \n ");
       handle_error(rc);
       goto err;    
     }
@@ -9044,7 +9265,7 @@ char *filename={"grads.sdfwrite.nc"};
     /* allocate a new array for float value grid */
     flbuf = (gafloat *)galloc(nelems*sizeof(gafloat),"flbuf");
     if (flbuf==NULL) {
-      gaprnt(0,"ncwrite error: unable to allocate memory for floating point buffer\n");
+      gaprnt(0,"SDFWRITE error: unable to allocate memory for floating point buffer\n");
       goto err;
     }
     /* copy undef values into array where mask is 0 */
@@ -9057,7 +9278,7 @@ char *filename={"grads.sdfwrite.nc"};
     /* write out the grid of floats */
     rc = nc_put_vara_float(pcm->ncwid, varid, start, count, flbuf);
     if (rc) {
-      gaprnt(0,"ncwrite error from nc_put_vara_float: \n ");
+      gaprnt(0,"SDFWRITE error from nc_put_vara_float: \n ");
       handle_error(rc);
       gree(flbuf,"f333");
       goto err;    
