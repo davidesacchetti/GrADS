@@ -46,6 +46,12 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
   mpdset/imprun con maiuscole. (2.2.5-28)
 - Documentazione dei comandi verificata sul codice e corretta (circa 65
   pagine). (2.2.5-28)
+- History della riga di comando salvata di default in ~/.grads.log nelle
+  sessioni interattive, a ogni comando (prima solo con -H e a fine
+  sessione). (2.2.5-30)
+- Patch di Daniele Carnevale: set grads off permanent, cache delle mappe
+  a 20 MB (con correzione del confronto dei nomi: mres_world dopo mres),
+  gxprint -crop x1 x2 y1 y2, gbit() solo con GRIB2. (2.2.5-30)
 - screen save/show su pixmap del server X: con ssh -X lo screen show non
   manda piu' l'immagine in rete (skew continuo lento su mmm-dev). (2.2.5-13)
 - Double buffer (dbuff/swap): niente perdita di memoria a ogni swap
@@ -136,7 +142,7 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
   rpmbuild -ba opengrads.spec --define "__install_path /opt/grads" \
        --define "module_dir /usr/share/Modules/modulefiles"
   (opengrads.spec compila anche le estensioni ARPAL; grads.spec no)
-- Release in uso: 2.2.5-29.
+- Release in uso: 2.2.5-30.
 
 
 5. GRADSPY (repository separato /opt/other/gradspy)

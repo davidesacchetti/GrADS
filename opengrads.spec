@@ -18,7 +18,7 @@
 #
 Name:           grads
 Version:        2.2.5
-Release:        29%{?dist}
+Release:        30%{?dist}
 Summary:        Tool for easy acces, manipulation, and visualization of data
 
 Group:          Applications/Engineering
@@ -191,6 +191,17 @@ cat udpt | sed -e 's|GRADSPREFIX|%{_prefix}|g' > $RPM_BUILD_ROOT%{_datadir}/%{na
 %endif
 
 %changelog
+* Tue Dec 01 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-30
+- command line history kept by default in interactive sessions
+  ($HOME/.grads.log, before only with -H) and written after each command
+- set grads off permanent: no logo and time label also after clear and
+  display (Daniele Carnevale)
+- map cache up to 20 MB, so hres_world stays in memory (Daniele Carnevale);
+  fixed: a cached map whose name was the start of another one was used for
+  it (mres_world after mres), cache read one byte at a time
+- gxprint -crop x1 x2 y1 y2: image cut to a page rectangle (syntax of
+  Daniele Carnevale); -crop alone cuts to the plot area as before
+- gagmap.c: gbit() declared only with GRIB2 (Daniele Carnevale)
 * Tue Dec 01 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-29
 - tif2ctl: -n gives the names of the variables (e.g. r,g,b,a or
   name:description); the .aux.xml written by GDAL is removed after reading

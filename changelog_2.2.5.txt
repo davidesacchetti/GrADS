@@ -493,3 +493,33 @@ Aggiornamento del 1 dicembre: release 2.2.5-29
 - La compilazione dell'RPM 29 falliva in make check delle estensioni: 89 test su 89 in errore. gacore.py (pytests) esegue 'q udxt' all'avvio; nell'ambiente di test GA2UDXT punta a una tabella che non esiste ancora, quindi gaudc non gestisce il comando (Udx NULL) e 'q udxt' arrivava a gaqury come opzione sconosciuta: fino alla 27 rc 0 senza stampare nulla (era il "q udxt non risponde nulla"), dalla 28 rc 1. Ora gaqury riconosce udx, udxt, udc, udf e dice che non ci sono estensioni caricate, rc 0. Provato: ut.all.py 89 test OK con il buildroot della 29.
 - doc: set rgb (2048 colori, 16-2047 definibili, 256 con X11 e GD, 255 per display, gxout rgb fuori dalla tabella), set ccols (al massimo 255 colori, -1 non riempie anche in grfill dalla 26), set clevs (al massimo 254 livelli).
 - release.sh 29 rifatto con lo stesso numero: l'RPM 29 non era stato installato da nessuna parte.
+
+Aggiornamento del 1 dicembre: release 2.2.5-30
+
+Comprende quattro patch di Daniele Carnevale (fatte sulla 2.2.5-23 per il server web MeteoBricchi+): due applicate con git am cosi' come erano, una riportata a mano sul codice attuale, la quarta (gxprint -crop) riscritta sulla nostra -crop con la sua sintassi.
+
+79. 8fc1c3e: history della riga di comando (src/grads.c, gautil.c, grads.h, doc)
+
+- Prima la history si salvava solo con -H, e solo uscendo con quit (write_history riscriveva tutto il file): persa con Ctrl-C, finestra chiusa o crash; due sessioni contemporanee si sovrascrivevano.
+- Ora e' attiva di default quando la modifica della riga e' attiva e l'ingresso e' un terminale (isatty(0)): non i comandi da pipe ne' la modalita' -u (gacore.py). Ogni comando e' aggiunto al file con append_history appena scritto (gahistapp, chiamata da nxrdln attraverso il puntatore gahisthook: gautil.c e' compilato anche nelle utility senza grads.c). All'uscita si aggiunge la riga "quit # (End of session ...)". All'avvio le ultime 1000 righe (prima 256).
+- Provato con uno pseudo-terminale e una HOME temporanea: sessione chiusa con quit, sessione uccisa con kill -9 (comandi conservati), sessione successiva che li ritrova; comandi da pipe non salvati.
+
+80. 24765ce (Daniele Carnevale): gagmap.c, gbit() dentro #if GRIB2
+
+- g2int e' definito solo con grib2.h; gbit() si usa solo nel codice GRIB2.
+
+81. b8fc5e9 (Daniele Carnevale), c630be1: cache delle mappe (src/gxwmap.c)
+
+- CACHEMAX da 2 a 20 MB: hres_world (11.8 MB) restava fuori dalla cache e si rileggeva a ogni draw map.
+- gxwopen confrontava il nome solo fino alla fine di quello in cache: un nome in cache che era l'inizio di quello chiesto lo sostituiva (dopo set mpdset mres, set mpdset mres_world disegnava mres; riprodotto sulla 2.2.5-29). Ora il nome deve essere intero.
+- gxwread copiava un byte alla volta con variabili globali: con hres_world in cache 6 ms per mappa contro 3 ms leggendo il file; con memcpy 2 ms (disco locale, file gia' nella cache del sistema; sul server di Daniele 0.35 -> 0.12 s).
+
+82. ff01823 (Daniele Carnevale), 5421274: set grads off permanent e gxprint -crop x1 x2 y1 y2 (src/gauser.c, grads.c, grads.h, doc)
+
+- set grads off permanent: grdsdflt (default 1) e' il valore che clear (gacln) e gadspl dopo ogni display rimettono in grdsflg; set grads on lo riporta a 1, reinit/reset con gainit. Rispetto alla patch: una parola diversa da permanent e' un errore (Usage: set grads on|off [permanent]); grdsdflt e' in fondo a struct gacmn, perche' le estensioni ricevono la struttura (un campo a meta' spostava gli altri per le .gex compilate prima). Provato: dopo clear immagine identica a quella con set grads off ridato.
+- gxprint -crop x1 x2 y1 y2: la patch aggiungeva una -crop diversa dalla nostra (24-25) con lo stesso nome; la nostra legge ora quattro numeri facoltativi: rettangolo in pollici come q gxinfo (gxvcon dalla pagina virtuale), limitato alla pagina, senza il margine della linea del frame; xNN/yNN restano la dimensione dell'immagine ritagliata. Provato: x600 -crop 1 9 1 7 -> 600x450 (il caso di prova della patch), WebP, errori (numeri mancanti, rettangolo fuori pagina, x2<=x1).
+- ut.all.py: 89 test OK (estensioni compilate con il grads.h della 29).
+
+83. release 2.2.5-30
+
+- grads.spec, opengrads.spec: release 30 e voce nel changelog. ChangeLog, changelog_2.2.5.txt, riepilogo_modifiche.txt e readme_dvd.txt aggiornati.

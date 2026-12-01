@@ -237,6 +237,30 @@
       image that fits. The optional printing plug-in entry gxpopts has a
       new argument (half width of the frame line).
 
+    Updates and fixes (2026-12-01, release 2.2.5-30):
+    * Command line history: kept by default in $HOME/.grads.log (or the
+      file of -H) in interactive sessions, i.e. with command line editing
+      and the commands typed at a terminal; before only with -H. Each
+      command is appended to the file as soon as it is typed, so it is not
+      lost when GrADS ends without quit, and sessions at the same time do
+      not overwrite each other (write_history at quit rewrote the file).
+      The last 1000 commands are read at start. Piped commands and IPC
+      mode (-u) are not saved.
+    * set grads off permanent (Daniele Carnevale): the logo and the time
+      label stay off also after clear and display, until set grads on or
+      reinit. The new field of struct gacmn is at its end, so extensions
+      compiled with an older grads.h keep working.
+    * Map cache (Daniele Carnevale): map files up to 20 MB (before 2 MB)
+      are kept in memory, so hres_world (11.8 MB) is not read from disk at
+      every map. Fixed in the cache: a cached map whose name was the start
+      of the one asked was used for it (mres_world after mres drew mres),
+      and the cache was copied one byte at a time (slower than fread).
+    * gxprint -crop x1 x2 y1 y2: the image cut to a rectangle of the page
+      (inches as q gxinfo), with the syntax of a patch of Daniele
+      Carnevale; -crop alone still cuts to the plot area. PNG and WebP.
+    * gagmap.c (Daniele Carnevale): gbit() declared only with GRIB2, so
+      the build without GRIB2 no longer stops on g2int.
+
     Updates and fixes (2026-12-01, release 2.2.5-29):
     * tif2ctl: new option -n with the names of the variables, one for each
       band, separated by commas, optionally with a description
