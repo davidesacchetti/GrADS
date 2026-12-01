@@ -3585,6 +3585,13 @@ gadouble minvals[4], maxvals[4],dval;
       }
     }
   }
+  else if (cmpwrd(arg,"udx") || cmpwrd(arg,"udxt") || cmpwrd(arg,"udc") || cmpwrd(arg,"udf")) {
+    /* ARPAL 2.2.5-30: handled by gaudx.c when a table of user defined
+       extensions is loaded; without one they ended here as unknown options
+       (nothing printed, and since 2.2.5-28 rc 1, which broke the
+       extension tests: gacore.py runs 'q udxt' at start) */
+    gaprnt (2,"No user defined extensions loaded (GA2UDXT not set or table not found)\n");
+  }
   else if (cmpwrd(arg,"undef")) {
     snprintf(pout,1255,"Output undef value is set to %12f\n",pcm->undef);
     gaprnt(2,pout);
