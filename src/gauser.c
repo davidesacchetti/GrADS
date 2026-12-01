@@ -3009,6 +3009,7 @@ gadouble minvals[4], maxvals[4],dval;
     gaprnt (2,"  q gxinfo   Returns graphics environment info\n");
     gaprnt (2,"  q gxout    Gives current gxout settings\n");
     gaprnt (2,"  q pos      Waits for mouse click, returns position and widget info\n");
+    gaprnt (2,"  q rgb      Returns the colors defined with set rgb\n");
     gaprnt (2,"  q sdfwrite Returns status of self-describing fwrite options\n");
     gaprnt (2,"  q shades   Returns colors and levels of shaded contours\n");
     gaprnt (2,"  q shp      Lists the contents of a shapefile\n");
@@ -3053,6 +3054,38 @@ gadouble minvals[4], maxvals[4],dval;
       gxdbqcol(fn, &dbq);
       snprintf(pout,1255,"Color #%d  R,G,B,A = %3d %3d %3d %3d\n",fn,dbq.red,dbq.green,dbq.blue,dbq.alpha);
       gaprnt(2,pout);
+    }
+  }
+  else if (cmpwrd(arg,"rgb")) {
+    /* ARPAL 2.2.5-27: colors defined with set rgb.  Each line is
+       "color# R G B A" or "color# tile pattern#", the arguments of set rgb */
+    if ((arg = nxtwrd (arg)) != NULL) {
+      if (intprs(arg,&fn) == NULL || fn<0 || fn>=COLORMAX) {
+        snprintf(pout,1255,"QUERY RGB Error: color number must be between 0 and %d\n",COLORMAX-1);
+        gaprnt (0,pout);
+        return (1);
+      }
+      if (fn>15 && !gxdbqset(fn)) {
+        snprintf(pout,1255,"Color %d is not defined\n",fn);
+        gaprnt (2,pout);
+      } else {
+        gxdbqcol(fn, &dbq);
+        if (dbq.tile != -999) snprintf(pout,1255,"%d tile %d\n",fn,dbq.tile);
+        else snprintf(pout,1255,"%d %d %d %d %d\n",fn,dbq.red,dbq.green,dbq.blue,dbq.alpha);
+        gaprnt (2,pout);
+      }
+    } else {
+      cnt = 0;
+      for (i=16; i<COLORMAX; i++) if (gxdbqset(i)) cnt++;
+      snprintf(pout,1255,"Number of colors = %d\n",cnt);
+      gaprnt (2,pout);
+      for (i=16; i<COLORMAX; i++) {
+        if (!gxdbqset(i)) continue;
+        gxdbqcol(i, &dbq);
+        if (dbq.tile != -999) snprintf(pout,1255,"%d tile %d\n",i,dbq.tile);
+        else snprintf(pout,1255,"%d %d %d %d %d\n",i,dbq.red,dbq.green,dbq.blue,dbq.alpha);
+        gaprnt (2,pout);
+      }
     }
   }
   else if (cmpwrd(arg,"undef")) {
@@ -5525,6 +5558,13 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     kwrd = 44;
     if ((cmd = nxtwrd (cmd)) == NULL) goto err;
     if (intprs(cmd,&itt) == NULL) goto err;
+    /* ARPAL 2.2.5-27: the last color is COLORMAX-1 (2048 was accepted and
+       silently ignored), checked also for tiles */
+    if (itt<16 || itt>=COLORMAX) {
+      snprintf(pout,1255,"SET RGB Error:  Color number must be between 16 and %d \n",COLORMAX-1);
+      gaprnt (0,pout);
+      return(1);
+    }
     if ((cmd = nxtwrd (cmd)) == NULL) goto err;
     if (cmpwrd("tile",cmd)) {
       if ((cmd = nxtwrd (cmd)) == NULL) goto err;
@@ -5540,10 +5580,6 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
 	itt2 = 255; 
       else {
         if (intprs(cmd,&itt2) == NULL)  goto err;
-      }
-      if (itt<16 || itt>2048) {
-        gaprnt (0,"SET RGB Error:  Color number must be between 16 and 2048 \n");
-        return(1);
       }
       if (red<0   || red>255   ||  
 	  green<0 || green>255 ||  

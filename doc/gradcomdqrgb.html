@@ -1,0 +1,71 @@
+<!--ARPAL addition to the GrADS 2.2.5 documentation.-->
+
+<html>
+<head>
+<title>GrADS Command: query rgb</title>
+<link href="GrADS.css" rel="stylesheet" type="text/css">
+<style type="text/css">
+.red {
+	color: #900;
+}
+</style>
+</head>
+<body text="#000000" bgcolor="e0f0ff">
+
+<h2><b>q rgb</b></h2>
+<p>
+<code>q rgb</code><br>
+<code>q rgb <i>color#</i></code>
+<p>
+Lists the colors defined with <a href="gradcomdsetrgb.html">set rgb</a>
+(<span class="red">GrADS 2.2.5-27</span>). Without arguments the first line
+is <code>Number of colors = <i>n</i></code>, followed by one line for each
+color defined, in increasing order. With <code><i>color#</i></code> (0 to
+2047) only that color is returned; the predefined colors 0 to 15 are always
+returned, a color from 16 not defined with <code>set rgb</code> gives
+<code>Color <i>color#</i> is not defined</code>.
+
+<p>
+Each color line holds the arguments of <code>set rgb</code>:
+<ul>
+<code><i>color# R G B A</i></code> for a color (<code><i>A</i></code> is
+the alpha value as it was given, 255 by default)<br>
+<code><i>color#</i> tile <i>pattern#</i></code> for a tile pattern
+</ul>
+so a script can save the colors and set them again later with
+<code>'set rgb '<i>line</i></code>.
+
+<h3>Usage Notes</h3>
+<ol>
+<li>The colors are not reset by <a href="gradcomdreinit.html">reinit</a>,
+as in all GrADS versions: <code>q rgb</code> lists every color defined since
+GrADS started.
+</ol>
+
+<h3>Examples</h3>
+<pre>
+ga-&gt; set rgb 16 255 0 0
+ga-&gt; set rgb 17 0 0 255 128
+ga-&gt; q rgb
+Number of colors = 2
+16 255 0 0 255
+17 0 0 255 128
+ga-&gt; q rgb 4
+4 30 60 255 255
+</pre>
+Save the colors in a script and restore them after drawing:
+<pre>
+'q rgb'
+saved = result
+...
+i = 2
+l = sublin(saved,i)
+while (l != '')
+  'set rgb 'l
+  i = i + 1
+  l = sublin(saved,i)
+endwhile
+</pre>
+
+</body>
+</html>

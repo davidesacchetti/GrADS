@@ -36,6 +36,7 @@ static gadouble pdcwid[12] = {0.6, 0.8, 1.0, 1.25, 1.5, 1.75, 2.0, 2.2, 2.4, 2.6
 /* basic colors.  legacy backends will only support the first 256 */
 static gaint reds[COLORMAX], greens[COLORMAX], blues[COLORMAX], alphas[COLORMAX];
 static gaint tilenum[COLORMAX];
+static char rgbset[COLORMAX];         /* ARPAL 2.2.5-27: 1 if defined by set rgb */
 
 /* tile patterns.  these can include solid colors with transparency.  */
 static gaint ptypes[COLORMAX], pxsz[COLORMAX], pysz[COLORMAX];
@@ -74,6 +75,7 @@ gaint i;
     blues[i]  = 150;
     alphas[i] = 255;
     tilenum[i] = -999;
+    rgbset[i] = 0;
     ptypes[i] = -999;
     pnames[i] = NULL;
     pxsz[i] = 10; 
@@ -174,10 +176,18 @@ void gxdbqcol (gaint colr, struct gxdbquery *pdbq) {
   }
 }
 
+/* ARPAL 2.2.5-27: 1 if the color was defined with set rgb (for q rgb) */
+
+gaint gxdbqset (gaint clr) {
+  if (clr<0 || clr>=COLORMAX) return 0;
+  return rgbset[clr];
+}
+
 /* Define a new color */
 
 gaint gxdbacol (gaint clr, gaint red, gaint green, gaint blue, gaint alpha) {
   if (clr<0 || clr>=COLORMAX ) return(1); 
+  rgbset[clr] = 1;
   if (red == -9) {
     /* this is a pattern */
     reds[clr] = red; 

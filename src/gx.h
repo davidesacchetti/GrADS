@@ -439,6 +439,7 @@ void hout1c (gaint , gaint);
 void gxdbinit (void);
 void gxdbqfont (gaint, struct gxdbquery *);
 void gxdbqcol (gaint, struct gxdbquery *);
+gaint gxdbqset (gaint);
 void gxdbqwid (gaint, struct gxdbquery *);
 void gxdbsetwid (gaint, gadouble);
 gaint gxdbqhersh (void);
