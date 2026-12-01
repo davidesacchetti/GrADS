@@ -81,6 +81,25 @@ those of <code>draw circ</code> the syntax of <code>draw rec</code>;
 words, <code>draw mappoly</code> with only one of X and Y varying, overflow of
 <code>draw title</code> with long strings. The pages of the commands have
 been checked against the code and corrected (about 65 pages).
+<li><b>Command fixes</b> (2.2.5-28): the label format of
+<code>set xlab</code>, <code>set ylab</code>, <code>set clab</code> is checked
+(one <code>%e</code>/<code>%f</code>/<code>%g</code> at most: a
+<code>%s</code> could crash GrADS); errors that returned 0 now return 1
+(<code>set dignum</code>, <code>cint</code>, <code>tlsupp</code>,
+<code>baropts</code>, <code>barbopts</code>, invalid values of <code>set
+map</code>, <code>string</code>, <code>shpopts</code>, <code>fill</code>);
+<code>set mpvals</code> needs exactly four values; <code>set mpdset</code>
+and <code>set imprun</code> keep upper case letters in file names;
+<code>q file</code>, <code>q vars</code>, etc. refuse file numbers below 1
+(they used file 1); a failed <code>define</code> left the E dimension fixed;
+<code>draw polyf</code> with an odd number of values, <code>draw line</code>
+with one point, button and menu numbers out of range and <code>draw
+shp</code> elements out of range are errors; <code>gxprint -e</code> below
+1 inch was ignored; <code>gxprint</code> recognizes <code>.jpeg</code>;
+<code>exec</code> with an unclosed <code>~</code> or long lines read past
+its buffers; <code>history</code> takes more options, <code>-r</code> needs
+a file name; <code>set button</code> and <code>set ylpos</code> print the
+right values.
 <li><b><a href="gradgxoutrgb.html"><code>set gxout rgb</code></a></b>
 (2.2.5-27): <code>d r;g;b[;alpha]</code> draws three or four grids (0-255)
 as one image with true colors, without the color table: RGB composites (e.g.

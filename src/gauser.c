@@ -309,6 +309,24 @@ static struct gacuse cmdusage[] = {
   {"disable", "disable fwrite|stnwrt"},
   {NULL, NULL}};
 
+/* ARPAL 2.2.5-28: check a label format of set clab/xlab/ylab, passed to
+   snprintf with one double: at most one conversion %[-+ #0][width][.prec]
+   followed by e E f F g G, plus %% (a %s or %n could crash GrADS) */
+static gaint gafmtok (char *f) {
+gaint n = 0;
+  while (*f) {
+    if (*f++ != '%') continue;
+    if (*f == '%') { f++; continue; }
+    while (*f=='-' || *f=='+' || *f==' ' || *f=='#' || *f=='0') f++;
+    while (*f>='0' && *f<='9') f++;
+    if (*f=='.') { f++; while (*f>='0' && *f<='9') f++; }
+    if (*f!='e' && *f!='E' && *f!='f' && *f!='F' && *f!='g' && *f!='G') return (0);
+    f++;
+    n++;
+  }
+  return (n<=1);
+}
+
 /* print one usage, the first line after "  Usage: " */
 static void gaprtuse (char *p) {
 char *q;
@@ -1043,9 +1061,7 @@ FILE *pdefid=NULL;
         com=nxtwrd(com);
         if((cmd=nxtwrd(cmd)) != NULL) {
 	  /* use mixed case version for bgImage */
-          if (strlen(com) < 256){
-            getwrd(bgImage,com,255);
-          }
+          getwrd(bgImage,com,255);   /* ARPAL 2.2.5-28: was skipped when the rest of the line was 256 chars or more */
         } else {
           gaprnt(1,"GXPRINT warning: Background image file name not provided\n");
 	  if (cmd == NULL) break;
@@ -1056,9 +1072,7 @@ FILE *pdefid=NULL;
         com=nxtwrd(com);
         if((cmd=nxtwrd(cmd)) != NULL) {
 	  /* use mixed case version for fgImage */
-          if (strlen(com) < 256){
-            getwrd(fgImage,com, 255);
-          }
+          getwrd(fgImage,com,255);
 	} else {
           gaprnt(1,"GXPRINT warning: Foreground image file name not provided\n");
 	  if (cmd == NULL) break;
@@ -1133,6 +1147,7 @@ FILE *pdefid=NULL;
 	if (!strncmp(ext, ".png",4)) fmtflg = 5;
 	if (!strncmp(ext, ".gif",4)) fmtflg = 6;
 	if (!strncmp(ext, ".jpg",4)) fmtflg = 7;
+	if (!strncmp(ext, ".jpeg",5)) fmtflg = 7;   /* ARPAL 2.2.5-28 */
       }
     }
     if (fmtflg == 0) {
@@ -1165,7 +1180,7 @@ FILE *pdefid=NULL;
     }
 
     /* vector formats ps, eps, and pdf get a 5/32" edge by default, all others have no edge */
-    if (border < 1.0) { 
+    if (border < 0.0) {   /* ARPAL 2.2.5-28: was < 1.0, so -e below 1 inch (e.g. -e 0) gave the default */
       border = 0.0;  
       if (fmtflg==1 || fmtflg==2 || fmtflg==3) border = 0.15625;
     }
@@ -1774,6 +1789,7 @@ char shparg[4096];
   if (cmpwrd("button",oper)) {
     if ((cmd = nxtwrd (cmd)) == NULL) goto errbn;
     if (intprs(cmd,&(cnt))   == NULL) goto errbn;
+    if (cnt<0 || cnt>255) goto errbn;   /* ARPAL 2.2.5-28: ignored by the display */
     if ((cmd = nxtwrd (cmd)) == NULL) goto errbn;
     if (getdbl(cmd,&(btn.x)) == NULL) goto errbn;
     if ((cmd = nxtwrd (cmd)) == NULL) goto errbn;
@@ -1815,6 +1831,7 @@ char shparg[4096];
   if (cmpwrd("dropmenu",oper)) {
     if ((cmd = nxtwrd (cmd)) == NULL) goto errpm;
     if (intprs(cmd,&(cnt)) == NULL ) goto errpm;
+    if (cnt<0 || cnt>199) goto errpm;   /* ARPAL 2.2.5-28: ignored by the display */
     if ((cmd = nxtwrd (cmd)) == NULL) goto errpm;
     if (cmpwrd("cascade", cmd)) {
       dmu.casc = 1;
@@ -2010,6 +2027,14 @@ char shparg[4096];
       begshp=0; 
       endshp=shpcnt-1; 
     } 
+    /* ARPAL 2.2.5-28: range checked (SHPReadObject failed, or nothing drawn) */
+    if (begshp<0 || endshp<begshp || endshp>=shpcnt) {
+      snprintf(pout,1255,"DRAW SHP error: shapes %d to %d out of range 0 to %d\n",begshp,endshp,shpcnt-1);
+      gaprnt (0,pout);
+      gacusage ("draw shp");
+      SHPClose(shpid);
+      return (1);
+    }
 
     /* Determine increment for interpolation */
     llinc = hypot(pcm->dmax[0]-pcm->dmin[0], pcm->dmax[1]-pcm->dmin[1]);
@@ -2198,7 +2223,7 @@ char shparg[4096];
     i = 0;
     ccmd = cmd;
     while ( (ccmd = nxtwrd (ccmd)) != NULL) i++;
-    if (i<6) {
+    if (i<6 || i%2) {   /* ARPAL 2.2.5-28: an odd number of values was cut */
       gadrwerr (oper);
       return (1);
     }
@@ -2310,6 +2335,7 @@ char shparg[4096];
     if (getdbl(cmd,&xlo) == NULL ) goto errln2;
     if ((cmd = nxtwrd (cmd)) == NULL) goto errln;
     if (getdbl(cmd,&ylo) == NULL ) goto errln2;
+    if (nxtwrd(cmd) == NULL) goto errln;   /* ARPAL 2.2.5-28: one point drew nothing */
     gxplot (xlo,ylo,3);
     while ( (cmd = nxtwrd(cmd)) != NULL) {
       if (getdbl(cmd,&xlo) == NULL ) goto errln2;
@@ -2547,8 +2573,8 @@ char *mbuf, *ch;
 gaint gaexec (char *cmd, struct gacmn *pcm) {
 FILE *efile;
 gaint i,j,n,flag,iarg;
-char ename[50];
-char ccc[500],cout[500];
+char ename[256];     /* ARPAL 2.2.5-28: was 50 */
+char ccc[500],cout[1024];
 char *args[10],*ptr;
 gaint rc, savflg, ret;
 
@@ -2565,7 +2591,7 @@ gaint rc, savflg, ret;
 
   /* Get file name and open file.  If we cannot open file, exit */
 
-  getwrd (ename,cmd,49);
+  getwrd (ename,cmd,255);
   efile = fopen(ename,"r");
   if (efile==NULL) {
     gaprnt (0,"EXEC error:  Can't open file\n");
@@ -2587,8 +2613,8 @@ gaint rc, savflg, ret;
     if (*ptr == '~') {
       ptr++;
       args[i] = ptr;
-      while (*ptr != '~') ptr++;
-      cmd = nxtwrd(ptr);
+      while (*ptr != '~' && *ptr != '\0') ptr++;   /* ARPAL 2.2.5-28: unterminated ~ */
+      cmd = (*ptr) ? nxtwrd(ptr) : NULL;
       *ptr = '\0';
     } else {
       cmd = nxtwrd(cmd);
@@ -2602,7 +2628,8 @@ gaint rc, savflg, ret;
   /* Read and execute the commands in the file.  Scan each command for
      any arg tokens and replace them with the arg strings */
 
-  while ( (fgets(ccc,300,efile))!=NULL) {
+  /* ARPAL 2.2.5-28: whole buffer, last line without new line, cout bounded */
+  while ( (fgets(ccc,500,efile))!=NULL) {
     if (*ccc=='*') continue;
     /* Remove cr for PC/cygwin version */
     n=strlen(ccc);
@@ -2610,13 +2637,13 @@ gaint rc, savflg, ret;
       if ((gaint)ccc[n-2] == 13) ccc[n-2] = ' ';
     }
     i = 0; j = 0;
-    while (ccc[i]!='\n') {
+    while (ccc[i]!='\n' && ccc[i]!='\0' && j<1020) {
       flag = 1;
       if (ccc[i] == '&' && ccc[i+1]>='0' && ccc[i+1]<='9') {
         iarg = (gaint)(ccc[i+1]) - 48;
         ptr = args[iarg];
         if (ptr!=NULL) {
-          while (*ptr!='\0') {
+          while (*ptr!='\0' && j<1020) {
             cout[j] = *ptr;
             j++; ptr++;
           }
@@ -2629,7 +2656,7 @@ gaint rc, savflg, ret;
         i++; j++;
       }
     }
-    cout[j] = ccc[i];
+    cout[j] = '\n';
     cout[j+1] = '\0';
     gaprnt (0,cout);
     rc = gacmd(cout,pcm,1);
@@ -3349,8 +3376,10 @@ retrn:
   }
   pcm->tmax = tmax;                    /* Restore user dim limits*/
   pcm->dmax[2] = zmax;
+  pcm->dmax[4] = emax;                 /* ARPAL 2.2.5-28: E was left fixed */
   pcm->vdim[2] = vdz;
   pcm->vdim[3] = vdt;
+  pcm->vdim[4] = vde;
   return(1);
 }
 
@@ -3629,6 +3658,11 @@ gadouble minvals[4], maxvals[4],dval;
         gacusage ("q cache");
         return (1);
       }
+      if (fnum<1) {   /* ARPAL 2.2.5-28: 0 or negative used file 1 */
+        snprintf(pout,1255,"QUERY Error:  file %i not open\n",fnum);
+        gaprnt (0,pout);
+        return (1);
+      }
       pfi = pcm->pfi1;
       for (i=0; i<fnum-1; i++) {
         pfi = pfi->pforw;
@@ -3732,6 +3766,11 @@ gadouble minvals[4], maxvals[4],dval;
         gacusage ("q ens");
         return (1);
       }
+      if (fnum<1) {   /* ARPAL 2.2.5-28: 0 or negative used file 1 */
+        snprintf(pout,1255,"QUERY Error:  file %i not open\n",fnum);
+        gaprnt (0,pout);
+        return (1);
+      }
       pfi = pcm->pfi1;
       for (i=0; i<fnum-1; i++) {
         pfi = pfi->pforw;
@@ -3784,6 +3823,11 @@ gadouble minvals[4], maxvals[4],dval;
         gacusage ("q ens_name");
         return (1);
       }
+      if (fnum<1) {   /* ARPAL 2.2.5-28: 0 or negative used file 1 */
+        snprintf(pout,1255,"QUERY Error:  file %i not open\n",fnum);
+        gaprnt (0,pout);
+        return (1);
+      }
       pfi = pcm->pfi1;
       for (i=0; i<fnum-1; i++) {
         pfi = pfi->pforw;
@@ -3826,6 +3870,11 @@ gadouble minvals[4], maxvals[4],dval;
         snprintf(pout,1255,"Invalid QUERY ENS_LENGTH argument: %s \n",lab);
         gaprnt (0,pout);
         gacusage ("q ens_length");
+        return (1);
+      }
+      if (fnum<1) {   /* ARPAL 2.2.5-28: 0 or negative used file 1 */
+        snprintf(pout,1255,"QUERY Error:  file %i not open\n",fnum);
+        gaprnt (0,pout);
         return (1);
       }
       pfi = pcm->pfi1;
@@ -3872,6 +3921,11 @@ gadouble minvals[4], maxvals[4],dval;
         gacusage ("q ens_tinit");
         return (1);
       }
+      if (fnum<1) {   /* ARPAL 2.2.5-28: 0 or negative used file 1 */
+        snprintf(pout,1255,"QUERY Error:  file %i not open\n",fnum);
+        gaprnt (0,pout);
+        return (1);
+      }
       pfi = pcm->pfi1;
       for (i=0; i<fnum-1; i++) {
         pfi = pfi->pforw;
@@ -3913,6 +3967,11 @@ gadouble minvals[4], maxvals[4],dval;
         snprintf(pout,1255,"Invalid QUERY VARS argument: %s \n",lab);
         gaprnt (0,pout);
         gacusage ("q vars");
+        return (1);
+      }
+      if (fnum<1) {   /* ARPAL 2.2.5-28: 0 or negative used file 1 */
+        snprintf(pout,1255,"QUERY Error:  file %i not open\n",fnum);
+        gaprnt (0,pout);
         return (1);
       }
       pfi = pcm->pfi1;
@@ -4534,6 +4593,11 @@ gadouble minvals[4], maxvals[4],dval;
         gacusage ("q ctlinfo");
         return (1);
       }
+      if (fnum<1) {   /* ARPAL 2.2.5-28: 0 or negative used file 1 */
+        snprintf(pout,1255,"QUERY Error:  file %i not open\n",fnum);
+        gaprnt (0,pout);
+        return (1);
+      }
       pfi = pcm->pfi1;
       for (i=0; i<fnum-1; i++) {
         pfi = pfi->pforw;
@@ -4702,6 +4766,11 @@ gadouble minvals[4], maxvals[4],dval;
         snprintf(pout,1255,"Invalid QUERY FILE argument: %s \n",lab);
         gaprnt (0,pout);
         gacusage ("q file");
+        return (1);
+      }
+      if (fnum<1) {   /* ARPAL 2.2.5-28: 0 or negative used file 1 */
+        snprintf(pout,1255,"QUERY Error:  file %i not open\n",fnum);
+        gaprnt (0,pout);
         return (1);
       }
       pfi = pcm->pfi1;
@@ -5092,6 +5161,11 @@ gadouble minvals[4], maxvals[4],dval;
         snprintf(pout,1255,"Invalid QUERY ATTR argument: %s \n",lab);
         gaprnt (0,pout);
         gacusage ("q attr");
+        return (1);
+      }
+      if (fnum<1) {   /* ARPAL 2.2.5-28: 0 or negative used file 1 */
+        snprintf(pout,1255,"QUERY Error:  file %i not open\n",fnum);
+        gaprnt (0,pout);
         return (1);
       }
       pfi = pcm->pfi1;
@@ -5734,6 +5808,10 @@ gadouble val1,val2,xlo,xhi,ylo,yhi;
 gaint kwrd,i,i1,i2,num,id,itt,itt1,itt2,itmp[20];
 gaint enum1,enum2;
 gaint xx,yy,red,green,blue;
+gaint sterr=0;      /* ARPAL 2.2.5-28: invalid optional value, rc 1 */
+char *mcmd;         /* ARPAL 2.2.5-28: mixed case arguments (file names) */
+char patb[8];       /* ARPAL 2.2.5-28: set fill pattern name (was allocated and leaked on errors) */
+gadouble mpv[10];   /* ARPAL 2.2.5-28: set mpvals, copied when valid */
 char *ch=NULL,*ch2=NULL,*strng,*pat,*cmd1;
 char ename1[16],ename2[16];
 size_t sz;
@@ -5801,24 +5879,25 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
   else if (cmpwrd("tlsupp",cmd)) {
    kwrd=103;
     if ((cmd = nxtwrd (cmd)) == NULL) goto err;
-    if (cmpwrd("yr",cmd)) pcm->tlsupp = 1;
-    if (cmpwrd("year",cmd)) pcm->tlsupp = 1;
-    if (cmpwrd("mo",cmd)) pcm->tlsupp = 2;
-    if (cmpwrd("month",cmd)) pcm->tlsupp = 2;
+    if (cmpwrd("yr",cmd) || cmpwrd("year",cmd)) pcm->tlsupp = 1;
+    else if (cmpwrd("mo",cmd) || cmpwrd("month",cmd)) pcm->tlsupp = 2;
+    else goto err;   /* ARPAL 2.2.5-28: was ignored */
     return(0);
   }
   else if (cmpwrd("baropts",cmd)) {
     kwrd=82;
     if ((cmd = nxtwrd (cmd)) == NULL) goto err;
     if (cmpwrd("outline",cmd)) pcm->barolin = 1;
-    if (cmpwrd("filled",cmd)) pcm->barolin = 0;
+    else if (cmpwrd("filled",cmd)) pcm->barolin = 0;
+    else goto err;   /* ARPAL 2.2.5-28: was ignored */
     return(0);
   }
   else if (cmpwrd("barbopts",cmd)) {
     kwrd=129;
     if ((cmd = nxtwrd (cmd)) == NULL) goto err;
     if (cmpwrd("outline",cmd)) pcm->barbolin = 0;
-    if (cmpwrd("filled",cmd)) pcm->barbolin = 1;
+    else if (cmpwrd("filled",cmd)) pcm->barbolin = 1;
+    else goto err;   /* ARPAL 2.2.5-28: was ignored */
     return(0);
   }
   else if (cmpwrd("barbase",cmd)) {
@@ -5851,7 +5930,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     if ((cmd = nxtwrd (cmd)) == NULL) goto err;
     if (intprs(cmd,&itt) == NULL ) goto err;
     if (itt<0 || itt>100) {
-      gaprnt(0,"SET BARGAP Error: gap must be 0 to 99\n");
+      gaprnt(0,"SET BARGAP Error: gap must be 0 to 100\n");
       return(1);
     }
     pcm->bargap = itt;
@@ -6134,6 +6213,8 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     if (getdbl(cmd,&val1) == NULL ) goto err;
     if (val1<=0) {
       gaprnt (0,"SET Error: cint must be greater than 0.0\n");
+      gasetusage (kwrd);
+      return (1);   /* ARPAL 2.2.5-28: was 0 */
     }
     else {
       pcm->cint = val1;
@@ -6191,10 +6272,12 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
       gaprnt (2,"mpvals have been turned off\n");
     } else {
       while ((cmd = nxtwrd (cmd)) != NULL) {
-        if (getdbl(cmd,&(pcm->mpvals[i1])) == NULL ) goto err;
-        i1++;
         if (i1>9) goto err;
+        if (getdbl(cmd,&(mpv[i1])) == NULL ) goto err;
+        i1++;
       }
+      if (i1!=4) goto err;   /* ARPAL 2.2.5-28: only 4 values are used, others were ignored */
+      for (i2=0; i2<4; i2++) pcm->mpvals[i2] = mpv[i2];
       pcm->mpflg = i1;
       gaprnt (2,"mpvals have been set\n");
     }
@@ -6822,7 +6905,8 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
         gaprnt (0,"Memory allocation Error\n");
         goto err;
       }
-      for (i1=0; i1<itt; i1++) *(ch+i1+4) = *(cmd+i1);
+      mcmd = nxtwrd(nxtwrd(com));   /* ARPAL 2.2.5-28: script name in mixed case */
+      for (i1=0; i1<itt; i1++) *(ch+i1+4) = *(mcmd+i1);
       *(ch+i1+4) = '\0';
       *ch='r'; *(ch+1)='u'; *(ch+2)='n'; *(ch+3)=' ';
       if (pcm->impflg) gree(pcm->impnam,"f227");
@@ -6905,6 +6989,10 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
   else if (cmpwrd("mpdset",cmd)) {
     kwrd = 38;
     if ((cmd = nxtwrd (cmd)) == NULL) goto err;
+    /* ARPAL 2.2.5-28: names in mixed case (paths with upper case letters);
+       same offsets as cmd, which is lower cased */
+    mcmd = nxtwrd(nxtwrd(com));
+    if (mcmd==NULL) goto err;
     for (xx=0; xx<8; xx++) {
       if (pcm->mpdset[xx]) gree(pcm->mpdset[xx],"f228");
       pcm->mpdset[xx] = NULL;
@@ -6920,7 +7008,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
         gaprnt (0,"Memory allocation Error\n");
         goto err;
       }
-      for (i1=itt2; i1<itt; i1++) *(ch+i1-itt2) = *(cmd+i1);
+      for (i1=itt2; i1<itt; i1++) *(ch+i1-itt2) = *(mcmd+i1);
       *(ch+i1-itt2) = '\0';
       pcm->mpdset[xx] = ch;
       snprintf(pout,1255,"MPDSET file name = %s\n",ch);
@@ -7082,19 +7170,29 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
       com = nxtwrd(com);
       num = 0;
       while(*(com+num)!='\0' && *(com+num)!='\n') num++;
-      if (strng) gree(strng,"f232");
       sz = num+2;
-      strng = (char *)galloc(sz,"clab1");
-      if (strng==NULL) {
+      ch = (char *)galloc(sz,"clab1");
+      if (ch==NULL) {
         gaprnt(0,"Memory Allocation Error: Set ?LAB\n");
         goto err;
       }
       num = 0;
       while(*(com+num)!='\0' && *(com+num)!='\n') {
-        *(strng+num) = *(com+num);
+        *(ch+num) = *(com+num);
         num++;
       }
-      *(strng+num) = '\0';
+      *(ch+num) = '\0';
+      /* ARPAL 2.2.5-28: format checked (it goes to snprintf); the old
+         string is freed only when the new one is accepted */
+      if (!gafmtok(ch)) {
+        gaprnt (0,"SET error: invalid label format: one number conversion at most\n");
+        gaprnt (0,"           (%e %f %g with flags, width, precision; %% for %)\n");
+        gree(ch,"f232");
+        gasetusage (kwrd);
+        return (1);
+      }
+      if (strng) gree(strng,"f232");
+      strng = ch;
       gaprnt (2,"Substitution string is: ");
       gaprnt (2,strng);
       gaprnt (2,"\n");
@@ -7213,12 +7311,12 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     pcm->fillpoly = itt;
     if ((cmd = nxtwrd (cmd)) != NULL) {
       if (intprs(cmd,&itt) == NULL ){
-        gaprnt(0,"SET SHPOPTS Error: Invalid mark type\n");
+        gaprnt(0,"SET SHPOPTS Error: Invalid mark type\n"); sterr=1;
       } else {
         pcm->marktype = itt;
         if ((cmd = nxtwrd (cmd)) != NULL) {
           if (getdbl(cmd,&val1) == NULL ){
-            gaprnt(0,"SET SHPOPTS Error: Invalid mark size\n");
+            gaprnt(0,"SET SHPOPTS Error: Invalid mark size\n"); sterr=1;
           } else {
             pcm->marksize = val1;
           }
@@ -7231,6 +7329,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     gaprnt (2,pout);
     snprintf(pout,1255,"mark size = %g \n",pcm->marksize);
     gaprnt (2,pout);
+    if (sterr) { gasetusage(kwrd); return (1); }
   }
   else if (cmpwrd("wxopt",cmd)) {
     kwrd = 93;
@@ -7341,6 +7440,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     gaprnt (2,pout);
     snprintf(pout,1255,"Toggle Fc, Bc, Oc, Oc2 = %i %i %i %i ",
       pcm->btnftc,pcm->btnbtc,pcm->btnotc,pcm->btnotc2);
+    gaprnt (2,pout);   /* ARPAL 2.2.5-28: was overwritten before printing */
     snprintf(pout,1255,"Thick = %i\n",pcm->btnthk);
     gaprnt (2,pout);
   }
@@ -7406,7 +7506,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
       if (cmpwrd("r",cmd)||cmpwrd("right",cmd)) pcm->ylside = 1;
       if (cmpwrd("l",cmd)||cmpwrd("left",cmd)) pcm->ylside = 0;
     }
-    snprintf(pout,1255,"SET YLPOS values:  Offset = %g  Side = ",tt);
+    snprintf(pout,1255,"SET YLPOS values:  Offset = %g  Side = ",pcm->ylpos);   /* ARPAL 2.2.5-28: printed tt */
     gaprnt (2,pout);
     if (pcm->ylside) gaprnt(2,"Right\n");
     else gaprnt(2,"Left\n");
@@ -7506,12 +7606,12 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
       pcm->mapcol = itt;
       if ((cmd = nxtwrd (cmd)) != NULL) {
         if (intprs(cmd,&itt) == NULL ){
-          gaprnt(0,"SET MAP Error: Invalid linestyle value\n");
+          gaprnt(0,"SET MAP Error: Invalid linestyle value\n"); sterr=1;
         } else {
           pcm->mapstl = itt;
           if ((cmd = nxtwrd (cmd)) != NULL) {
             if (intprs(cmd,&itt) == NULL ){
-              gaprnt(0,"SET MAP Error: Invalid thickness value\n");
+              gaprnt(0,"SET MAP Error: Invalid thickness value\n"); sterr=1;
             } else {
               pcm->mapthk = itt;
             }
@@ -7526,6 +7626,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
 	       pcm->mapcol, pcm->mapstl, pcm->mapthk);
       gaprnt (2,pout);
     }
+    if (sterr) { gasetusage(kwrd); return (1); }
   }
   else if (cmpwrd("string",cmd)) {
     kwrd = 42;
@@ -7536,17 +7637,17 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
       itt = -1;
       for (i1=0; i1<9; i1++) if (cmpwrd(justs[i1],cmd)) itt=i1;
       if (itt<0) {
-        gaprnt(0,"SET STRING Error: Invalid justification value\n");
+        gaprnt(0,"SET STRING Error: Invalid justification value\n"); sterr=1;
       } else {
         pcm->strjst = itt;
         if ((cmd = nxtwrd (cmd)) != NULL) {
           if (intprs(cmd,&itt) == NULL ){
-            gaprnt(0,"SET STRING Error: Invalid thickness value\n");
+            gaprnt(0,"SET STRING Error: Invalid thickness value\n"); sterr=1;
           } else {
             pcm->strthk = itt;
             if ((cmd = nxtwrd (cmd)) != NULL) {
               if (getdbl(cmd,&val1) == NULL ){
-                gaprnt(0,"SET STRING Error: Invalid rotation value\n");
+                gaprnt(0,"SET STRING Error: Invalid rotation value\n"); sterr=1;
               } else {
                 pcm->strrot = val1;
               }
@@ -7561,6 +7662,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     snprintf(pout,1255,"  thickness = %i  rotation = %g\n",
       pcm->strthk, pcm->strrot);
     gaprnt (2,pout);
+    if (sterr) { gasetusage(kwrd); return (1); }
   }
   else if (cmpwrd("strsiz",cmd)) {
     kwrd = 43;
@@ -7752,6 +7854,8 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     if (intprs(cmd,&itt) == NULL ) goto err;
     if (itt<0 || itt>8) {
       gaprnt (0,"Invalid dignum value:  must be 0 to 8\n");
+      gasetusage (kwrd);
+      return (1);   /* ARPAL 2.2.5-28: was 0 */
     } else {
       pcm->dignum = itt;
       snprintf(pout,1255,"dignum = %i \n",pcm->dignum);
@@ -8169,7 +8273,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
   }
   else if (cmpwrd("fill",cmd)) {
     kwrd = 96;
-    pat = (char *)galloc(7,"fillpat");
+    pat = patb;
     if ((cmd = nxtwrd (cmd)) == NULL) goto pterr;
     if (cmpwrd("on",cmd) ) {
       snprintf(pat,6,"%s","on");
@@ -8196,7 +8300,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
       if ((cmd = nxtwrd (cmd)) == NULL) goto err;
       if (intprs(cmd,&num) == NULL ) goto err;
       if (num<1 || num>6)
-        gaprnt (0,"Invalid ptrnden value:  must be integer 1 to 6\n");
+        { gaprnt (0,"Invalid ptrnden value:  must be integer 1 to 6\n"); sterr = 1; }
       else
         pcm->ptden=num;
     }
@@ -8207,7 +8311,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
       if ((cmd = nxtwrd (cmd)) == NULL) goto err;
       if (intprs(cmd,&num) == NULL ) goto err;
       if (num<1 || num>5)
-        gaprnt (0,"Invalid ptrnden value:  must be integer 1 to 5\n");
+        { gaprnt (0,"Invalid ptrnden value:  must be integer 1 to 5\n"); sterr = 1; }
       else
         pcm->ptden=num;
       if ((cmd = nxtwrd (cmd)) == NULL) goto err;
@@ -8216,6 +8320,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
 	  &&num!=-45&&num!=45&&num!=0) {
         gaprnt (0,"Invalid ptrnang value:  must be -90, -60, -45 -30\n");
         gaprnt (0," 	                        0, 30. 45, 60, or 90\n");
+        sterr = 1;
       }
       else
         pcm->ptang=num;
@@ -8229,7 +8334,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     else
       snprintf(pout,1255,"SET FILL values: %s\n",pat);
     gaprnt (2,pout);
-    gree(pat,"f234");
+    if (sterr) { gasetusage(kwrd); return (1); }
   }
 
   else {
@@ -8645,30 +8750,34 @@ gaint gahistory(char*cmd, char *com, struct gacmn *pcm) {
   is=1;
   ie=history_length;
   com=nxtwrd(com);
-  if (com) {
+  /* ARPAL 2.2.5-28: several options (only the first one was taken) */
+  while (com && *com=='-') {
     if (cmpwrd("-s",com) ) { /* script style: quote commands */
       pformat=1;
-      com=nxtwrd(com);
     } else if (cmpwrd("-x",com) ) { /* exec style: no command number */
       pformat=2;
-      com=nxtwrd(com);
     } else if (cmpwrd("-q",com) ) {
       verbose=0;
-      com=nxtwrd(com);
     } else if (cmpwrd("-r",com) ) {
       readhis=1;
-      com=nxtwrd(com);
-    }
+    } else break;      /* a negative number */
+    com=nxtwrd(com);
   }
 
   if(readhis) { /* read history from file */
-    if(com)
-      if(verbose)
-	printf("Adding content of file '%s' to history.\n",com);
-      if(read_history(com)) {
-	printf("Error reading history from file '%s'.\n",com);
-	return(1);
-      }
+    char hisf[256];
+    if (com==NULL) {   /* ARPAL 2.2.5-28: read_history(NULL) was called */
+      gaprnt (0,"HISTORY error: missing file name\n");
+      gacusage (cmpwrd("history",cmd) ? "history" : "his");
+      return(1);
+    }
+    getwrd (hisf,com,255);
+    if(verbose)
+      printf("Adding content of file '%s' to history.\n",hisf);
+    if(read_history(hisf)) {
+      printf("Error reading history from file '%s'.\n",hisf);
+      return(1);
+    }
     return(0);
   }
   if (com) {
@@ -8694,12 +8803,18 @@ gaint gahistory(char*cmd, char *com, struct gacmn *pcm) {
   }
   if(is>ie) {i=is;is=ie;ie=i;}
   if (ie>history_length) ie=history_length;
+  if (is<1) is=1;      /* ARPAL 2.2.5-28: e.g. history -100 read before the list */
   for (i=1;i<=in;i++) com=nxtwrd(com);
   if(com){
    if(verbose) printf("Writing command history to file '%s'.\n",com);
     fileout=1;
     logfile=strtok(com," ");
     logid=fopen(logfile,"a");
+    if (logid==NULL) {   /* ARPAL 2.2.5-28: not checked */
+      snprintf(pout,1255,"HISTORY error: cannot open %s\n",logfile);
+      gaprnt (0,pout);
+      return (1);
+    }
     /* write only commands from current session to file */
     if(in==0) is=history_search_pos("quit # (End of session: ", -1,history_length)+2;
     if(in<2) ie=history_length-1;
@@ -8733,6 +8848,7 @@ gaint gahistory(char*cmd, char *com, struct gacmn *pcm) {
   } else {
     /* repeat history commands */
     if(ie==history_length) ie--;
+    if(ie<is) return (0);   /* ARPAL 2.2.5-28: nothing to repeat */
     if(is==ie) {
       printf("  %s\n",his_cmd[is-1]->line);
     }
@@ -8745,7 +8861,7 @@ gaint gahistory(char*cmd, char *com, struct gacmn *pcm) {
            cmpwrdl(his_cmd[i-1]->line, "history") || 
            cmpwrdl(his_cmd[i-1]->line, "r") || 
            cmpwrdl(his_cmd[i-1]->line,"repeat" ) ) {
-	printf(" [%d] \"%s\" not repeated.\n",i,his_cmd[is-1]->line);
+	printf(" [%d] \"%s\" not repeated.\n",i,his_cmd[i-1]->line);   /* ARPAL 2.2.5-28: was is-1 */
 	continue; /* skip repeat commands */
       }
       retcod = gacmd(his_cmd[i-1]->line,pcm,1);

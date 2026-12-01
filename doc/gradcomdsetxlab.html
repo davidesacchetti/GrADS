@@ -24,7 +24,11 @@ labeled tick marks are not drawn<br>
 labels use the default format again (cancels a <code><i>format</i></code> set before)<br>
 <code>forced</code>, <code>masked</code> are also accepted; they have the same effect as <code>on</code><br>
 <code><i>format</i>&nbsp;&nbsp;&nbsp;</code>
-gives a C-language template for conversion of the label value to a string <br>
+gives a C-language template for conversion of the label value to a string,
+with at most one conversion <code>%e</code>, <code>%f</code> or <code>%g</code>
+(flags, width and precision allowed) and <code>%%</code> for a percent sign
+(<span class="style1">ARPAL 2.2.5-28</span>: other conversions, such as
+<code>%s</code> or <code>%d</code>, are refused; they could crash GrADS) <br>
 </ul>
 
 <p>
