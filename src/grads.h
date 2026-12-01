@@ -278,7 +278,6 @@ struct gacmn {
   gaint fwappend;            /* write mode (1): append */
   gaint fwexflg;             /* fwrite exact grid dims */
   gaint grdsflg;             /* Indicate whether to put grads atrib.  */
-  gaint grdsdflt;            /* grdsflg value restored by clear/display (set grads off permanent) */
   gaint timelabflg;          /* Indicate whether to put cur time atrib.  */
   gaint stnprintflg;         /* Indicate whether to put cur time atrib.  */
   gaint dbflg;               /* Double buffer mode flag     */
@@ -313,6 +312,9 @@ struct gacmn {
   char xgeom[100];           /* geometry string for size of X window on startup */
   char gxdopt[16];           /* Name of graphics display back end     */
   char gxpopt[16];           /* Name of graphics printing back end    */
+  /* ARPAL: new fields at the end, so that extensions (.gex) compiled with
+     an older grads.h still see the others at the same place */
+  gaint grdsdflt;            /* grdsflg value restored by clear/display (set grads off permanent) */
 };
 
 /* Sructure for string substitution in templating -- the %ch template.  

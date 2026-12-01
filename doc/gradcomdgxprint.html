@@ -51,6 +51,7 @@ where:
   <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-b <i>bgImage </i> </code>Image file <code><i>bgImage</i></code> is included in the background of the output<br>
   <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-f <i>fgImage</i> &nbsp;</code>Image file <code><i>fgImage</i></code> is included in the foreground of the output<br>
   <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-crop      &nbsp;</code>The image is cut to what is inside the frame of the plot area of the last plot; with it <code>xNN</code> and <code>yNN</code> are the size of the cut image (PNG and WebP only; Cairo only; <span class="red">ARPAL 2.2.5-24, 2.2.5-25</span>)<br>
+  <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-crop <i>x1 x2 y1 y2</i></code> The image is cut to the page rectangle <code><i>x1</i></code>-<code><i>x2</i></code>, <code><i>y1</i></code>-<code><i>y2</i></code> (inches, as <code>q gxinfo</code>); <code>xNN</code> and <code>yNN</code> as above (<span class="red">ARPAL 2.2.5-30</span>, syntax of D. Carnevale)<br>
   <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-q NN      &nbsp;</code>Lossy WebP with quality <code>NN</code>, 0-100 (default: lossless WebP; <span class="red">ARPAL 2.2.5-24</span>)<br>
   </p>
 </ul>
@@ -65,6 +66,7 @@ where:
 <li>In <span class="red">GrADS version 2.1+</span>, it is also possible to achieve color transparency (full or partial) using the <code><a href="gradcomdsetrgb.html">set rgb</a></code> command. 
 <li>Multi-page output is not yet supported with <code>gxprint</code>.
 <li><code>-crop</code> (<span class="red">ARPAL 2.2.5-24</span>) keeps only what is inside the frame of the plot area of the last plot, the one reported by <code><a href="gradcomdquery.html">q gxinfo</a></code> (X and Y Limits): no frame line and no background around it; titles, axis labels and color bars outside it are left out. With <code>-crop</code>, <code>xNN</code> and <code>yNN</code> give the size of the cut image, not of the page, and the image keeps the proportions of the plot area: with <code>xNN</code> only the width is <code>NN</code> pixels and the height follows, with <code>yNN</code> only the opposite, with both the image is the largest that fits in <code>NN</code> x <code>NN</code>; without them the page is drawn at the default size and then cut (<span class="red">2.2.5-25</span>). It also works with <code><a href="gradcomdsetvpage.html">set vpage</a></code>. After <code>clear</code> or <code>reinit</code>, with nothing plotted, it gives an error. For the vector formats it is ignored with a warning.
+<li><code>-crop <i>x1 x2 y1 y2</i></code> (<span class="red">ARPAL 2.2.5-30</span>) cuts the image to a given rectangle of the page instead, in the page inches of <code>q gxinfo</code> and <code>draw</code> (the virtual page with <code>set vpage</code>), for example the plot area plus a margin for the labels, or a map of any shape without the white space around it. Everything inside the rectangle is kept (there is no frame line to leave out); a rectangle partly outside the page is limited to it. <code>xNN</code> and <code>yNN</code> give the size of the cut image as with <code>-crop</code> alone. The four numbers must satisfy <code><i>x2</i></code> &gt; <code><i>x1</i></code> and <code><i>y2</i></code> &gt; <code><i>y1</i></code>, otherwise it is an error.
 <li>WebP output (<span class="red">ARPAL 2.2.5-24</span>) needs the Cairo printing plug-in and a GrADS built with libwebp ("WEBP enabled" in the configure summary). Lossless WebP has the same pixels as the PNG output and is usually less than half its size; for maps with flat shading the lossy format (<code>-q</code>) is often larger than the lossless one.
 </ol>
 
@@ -89,6 +91,7 @@ The following command produces a 1024x768 PNG image into file test.png:
   <p><code>gxprint map.png x1100 -crop</code><br>
   <code>gxprint map.webp y800 -crop</code><br>
   <code>gxprint page.webp -q 85</code><br>
+  <code>gxprint map.png white x600 -crop 1 9 1 7</code> &nbsp;(the rectangle 1-9 x 1-7 inches, 600 x 450 pixels)<br>
 </ul>
 
 </body>

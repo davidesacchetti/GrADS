@@ -304,8 +304,8 @@ static struct gacuse cmdusage[] = {
   {"clear button", "clear button number"},
   {"clear rband", "clear rband number"},
   {"clear dropmenu", "clear dropmenu number"},
-  {"gxprint", "gxprint file [eps|ps|pdf|svg|png|gif|jpg|jpeg|webp] [black|white]\n[xnnn] [ynnn] [-e edge] [-t color] [-b bgimage] [-f fgimage]\n[-crop] [-q quality]"},
-  {"printim", "printim file [eps|ps|pdf|svg|png|gif|jpg|jpeg|webp] [black|white]\n[xnnn] [ynnn] [-e edge] [-t color] [-b bgimage] [-f fgimage]\n[-crop] [-q quality]"},
+  {"gxprint", "gxprint file [eps|ps|pdf|svg|png|gif|jpg|jpeg|webp] [black|white]\n[xnnn] [ynnn] [-e edge] [-t color] [-b bgimage] [-f fgimage]\n[-crop [x1 x2 y1 y2]] [-q quality]"},
+  {"printim", "printim file [eps|ps|pdf|svg|png|gif|jpg|jpeg|webp] [black|white]\n[xnnn] [ynnn] [-e edge] [-t color] [-b bgimage] [-f fgimage]\n[-crop [x1 x2 y1 y2]] [-q quality]"},
   {"disable", "disable fwrite|stnwrt"},
   {NULL, NULL}};
 
@@ -478,6 +478,8 @@ struct gaclct *clct,*clct2;
 gaint rc,reinit,fnum,i,j,len,retcod,flag,xin,yin,bwin,fmtflg,tcolor,pos,size,*ioff,rem;
 gaint cropflg,webpq;
 gadouble border,*dx,*dy,cx1,cx2,cy1,cy2,hw,sc,s2;
+gadouble crop[4];     /* ARPAL 2.2.5-30: -crop x1 x2 y1 y2 */
+gaint ic;
 struct gxdbquery dbq;
 gafloat *rvals=NULL,*ivals=NULL,*jvals=NULL,*ival,*jval;
 char cc[260], bgImage[256], fgImage[256], pdefname[256];
@@ -1046,8 +1048,27 @@ FILE *pdefid=NULL;
       else if (cmpwrd("jpg",cmd))  fmtflg = 7;
       else if (cmpwrd("jpeg",cmd)) fmtflg = 7;
       else if (cmpwrd("webp",cmd)) fmtflg = 8;
-      /* cut the image to the plot area of the last plot */
-      else if (cmpwrd("-crop",cmd)) cropflg = 1;
+      /* cut the image to the plot area of the last plot (cropflg 1), or with
+         four numbers to the rectangle x1 x2 y1 y2 in the page inches of
+         q gxinfo (cropflg 2, ARPAL 2.2.5-30, syntax of D. Carnevale) */
+      else if (cmpwrd("-crop",cmd)) {
+        cropflg = 1;
+        ch = nxtwrd(cmd);
+        if (ch && getdbl(ch,&crop[0]) != NULL) {
+          for (ic=0; ic<4; ic++) {
+            cmd = nxtwrd(cmd);
+            com = nxtwrd(com);
+            if (cmd == NULL || getdbl(cmd,&crop[ic]) == NULL) break;
+          }
+          if (ic<4 || crop[1]<=crop[0] || crop[3]<=crop[2]) {
+            gaprnt (0,"GXPRINT error: -crop x1 x2 y1 y2 needs four numbers with x2>x1 and y2>y1\n");
+            gacusage (gpkey);
+            retcod = 1;
+            goto retrn;
+          }
+          cropflg = 2;
+        }
+      }
       /* lossy webp quality, 0-100 */
       else if (cmpwrd("-q",cmd)) {
         com=nxtwrd(com);
@@ -1207,7 +1228,22 @@ FILE *pdefid=NULL;
     if (psubs->gxpopts) {
       cx1 = -1.0; cx2 = -1.0; cy1 = -1.0; cy2 = -1.0;
       hw = 0.0;
-      if (cropflg) {
+      if (cropflg == 2) {
+	/* rectangle given: same page inches as q gxinfo (virtual page), no
+	   frame line to leave out; limited to the page */
+	gxvcon (crop[0], crop[2], &cx1, &cy1);
+	gxvcon (crop[1], crop[3], &cx2, &cy2);
+	if (cx1 < 0.0) cx1 = 0.0;
+	if (cy1 < 0.0) cy1 = 0.0;
+	if (cx2 > pcm->pxsize) cx2 = pcm->pxsize;
+	if (cy2 > pcm->pysize) cy2 = pcm->pysize;
+	if (cx2 <= cx1 || cy2 <= cy1) {
+	  gaprnt (0,"GXPRINT error: -crop: the rectangle is outside the page\n");
+	  retcod = 1;
+	  goto retrn;
+	}
+      }
+      else if (cropflg) {
 	if (pcm->lastgx == 0 || pcm->xsiz2 <= pcm->xsiz1 || pcm->ysiz2 <= pcm->ysiz1) {
 	  gaprnt (0,"GXPRINT error: -crop: no plot area (nothing plotted since the last clear)\n");
 	  retcod = 1;
@@ -1225,10 +1261,11 @@ FILE *pdefid=NULL;
 	  gxdbqwid (i-1, &dbq);
 	  hw = dbq.wid/2.0;
 	}
-	/* xNNN / yNNN are the size of the cropped image: the page is drawn at
-	   the scale that gives the plot area that size (both given: the largest
-	   that fits in the box), so the image keeps its proportions */
-	if (xin>0 || yin>0) {
+      }
+      /* xNNN / yNNN are the size of the cropped image: the page is drawn at
+	 the scale that gives the crop area that size (both given: the largest
+	 that fits in the box), so the image keeps its proportions */
+      if (cropflg && (xin>0 || yin>0)) {
 	  /* first guess of the page width in pixels, then the page width whose
 	     crop (same rounding as gxCwrimg) is exactly as asked: the largest
 	     one that fits, so the asked side is matched to the pixel */
@@ -1253,7 +1290,6 @@ FILE *pdefid=NULL;
 	    retcod = 1;
 	    goto retrn;
 	  }
-	}
       }
       if (psubs->gxpopts (cx1, cx2, cy1, cy2, hw, (fmtflg==8) ? webpq : -2)) {
 	gaprnt (0,"GXPRINT error: webp output is not available in this build (no libwebp)\n");
