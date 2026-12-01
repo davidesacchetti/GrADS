@@ -1031,6 +1031,17 @@ gadouble vx0,vy0,vx1,vy1,vx2,vy2;
   if (!houtimg (w,h,px,vx0,vy0,vx1,vy1,vx2,vy2)) free (px);
 }
 
+/* query the red, green and blue values (0-255) of a color.  Declared in gx.h
+   since 2.2.1 but never written: ARPAL 2.2.5-27, used by q rgb */
+
+void gxqrgb (gaint clr, gaint *r, gaint *g, gaint *b) {
+struct gxdbquery dbq;
+  gxdbqcol (clr, &dbq);
+  *r = dbq.red;
+  *g = dbq.green;
+  *b = dbq.blue;
+}
+
 /* query whether the plug-ins draw RGB images: bit 0 display, bit 1 printing */
 
 gaint gxqimg (void) {

@@ -2959,6 +2959,7 @@ struct gxdbquery dbq;
 gadouble (*conv) (gadouble *, gadouble);
 gadouble x, y, v, v1, v2, lon, lat, rinfo[10];
 gaint i, j, cnt, fnum, flag, etype, info[10], fn;
+gaint qr, qg, qb;
 gaint closethisfilelater=0, hdrflg, hdrflgd;
 char *arg, lab[20], lab2[20], *ch, *name, *name2;
 char *varnam;
@@ -3070,8 +3071,9 @@ gadouble minvals[4], maxvals[4],dval;
         gaprnt (2,pout);
       } else {
         gxdbqcol(fn, &dbq);
+        gxqrgb(fn, &qr, &qg, &qb);
         if (dbq.tile != -999) snprintf(pout,1255,"%d tile %d\n",fn,dbq.tile);
-        else snprintf(pout,1255,"%d %d %d %d %d\n",fn,dbq.red,dbq.green,dbq.blue,dbq.alpha);
+        else snprintf(pout,1255,"%d %d %d %d %d\n",fn,qr,qg,qb,dbq.alpha);
         gaprnt (2,pout);
       }
     } else {
@@ -3082,8 +3084,9 @@ gadouble minvals[4], maxvals[4],dval;
       for (i=16; i<COLORMAX; i++) {
         if (!gxdbqset(i)) continue;
         gxdbqcol(i, &dbq);
+        gxqrgb(i, &qr, &qg, &qb);
         if (dbq.tile != -999) snprintf(pout,1255,"%d tile %d\n",i,dbq.tile);
-        else snprintf(pout,1255,"%d %d %d %d %d\n",i,dbq.red,dbq.green,dbq.blue,dbq.alpha);
+        else snprintf(pout,1255,"%d %d %d %d %d\n",i,qr,qg,qb,dbq.alpha);
         gaprnt (2,pout);
       }
     }
