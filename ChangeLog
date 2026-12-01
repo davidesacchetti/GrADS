@@ -237,6 +237,16 @@
       image that fits. The optional printing plug-in entry gxpopts has a
       new argument (half width of the frame line).
 
+    Updates and fixes (2026-12-01, release 2.2.5-29):
+    * tif2ctl: new option -n with the names of the variables, one for each
+      band, separated by commas, optionally with a description
+      (-n r,g,b,a or -n "ir:IR 10.5,wv:WV 6.2"); the names are checked
+      (valid for GrADS, not repeated, one per band) before converting.
+      The .bin.aux.xml that GDAL writes next to the converted file is
+      removed after its metadata have been read.
+    * screen: in batch mode the command printed an error from the display
+      plug-in but returned 0; now 1 (scripts can check rc).
+
     Updates and fixes (2026-12-01, release 2.2.5-28):
     * Help on command errors: after a syntax error (missing or invalid
       arguments) every command prints its syntax on a "Usage:" line (all

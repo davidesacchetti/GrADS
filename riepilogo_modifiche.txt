@@ -102,6 +102,8 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
   compresso ed e' geografico (FILEHEADER, yrev), altrimenti converte con
   GDAL in un .bin. (2.2.5-13) Istante dal nome del file senza -t, variabili
   r g b a per le immagini RGB(A), griglia ridotta con -z. (2.2.5-26)
+  Nomi delle variabili con -n (es. -n r,g,b,a), .aux.xml di GDAL rimosso
+  dopo la lettura. (2.2.5-29)
 - Estensioni ARPAL (libdvd.gex): floor(expr[,div]), parte intera per
   difetto. (2.2.5-26)
 - Comandi di 1024 caratteri o piu' con le estensioni caricate: non
@@ -134,7 +136,7 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
   rpmbuild -ba opengrads.spec --define "__install_path /opt/grads" \
        --define "module_dir /usr/share/Modules/modulefiles"
   (opengrads.spec compila anche le estensioni ARPAL; grads.spec no)
-- Release in uso: 2.2.5-28.
+- Release in uso: 2.2.5-29.
 
 
 5. GRADSPY (repository separato /opt/other/gradspy)

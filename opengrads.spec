@@ -18,7 +18,7 @@
 #
 Name:           grads
 Version:        2.2.5
-Release:        28%{?dist}
+Release:        29%{?dist}
 Summary:        Tool for easy acces, manipulation, and visualization of data
 
 Group:          Applications/Engineering
@@ -191,6 +191,10 @@ cat udpt | sed -e 's|GRADSPREFIX|%{_prefix}|g' > $RPM_BUILD_ROOT%{_datadir}/%{na
 %endif
 
 %changelog
+* Tue Dec 01 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-29
+- tif2ctl: -n gives the names of the variables (e.g. r,g,b,a or
+  name:description); the .aux.xml written by GDAL is removed after reading
+- screen: error with rc 1 in batch mode (rc was 0)
 * Tue Dec 01 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-28
 - command errors: the syntax of the command (Usage:) after a syntax error,
   for all commands; "Did you mean" for unknown commands, set and q options

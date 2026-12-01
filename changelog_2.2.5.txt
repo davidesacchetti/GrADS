@@ -472,3 +472,18 @@ Aiuto sugli errori dei comandi ("set gxout grb" diceva solo "Missing or invalid 
 74. release 2.2.5-28
 
 - grads.spec, opengrads.spec: release 28 e voce nel changelog. ChangeLog, changelog_2.2.5.txt, riepilogo_modifiche.txt e readme_dvd.txt aggiornati.
+
+Aggiornamento del 1 dicembre: release 2.2.5-29
+
+75. bcd230e: tif2ctl, -n e .aux.xml (arpal/bin/tif2ctl, doc/gradutiltif2ctl.html)
+
+- -n nome[:descrizione],...: un nome per banda (solo con -b vars), controllato subito dopo la lettura dei tag, prima di un'eventuale conversione: lettera iniziale, lettere/cifre/_ fino a 15 caratteri, nessuna ripetizione, tanti nomi quante bande. Senza descrizione "banda N". Per i TIFF RGB(A) restano r g b a di default.
+- gdal_translate/gdalwarp scrivono accanto all'ENVI un .bin.aux.xml (metadati PAM: tag TIFF, dominio ENVI); dopo la lettura con gdalinfo -json non serve piu' ed e' rimosso. Cancellati anche i 144 gia' presenti nei dati di prova del 27 e 30 novembre.
+
+76. feaeebe: screen in batch (src/gauser.c)
+
+- In batch il plug-in (gxdummy, o gxwscrok del Cairo) stampava "the screen command does not work in batch mode" ma gacmd restituiva 0: uno script che salvava gli schermi in un ciclo non se ne accorgeva (e l'animazione con q pos nowait restava in attesa). Ora errore con rc 1, prima di chiamare il plug-in.
+
+77. release 2.2.5-29
+
+- grads.spec, opengrads.spec: release 29 e voce nel changelog. ChangeLog, changelog_2.2.5.txt, riepilogo_modifiche.txt e readme_dvd.txt aggiornati.
