@@ -278,6 +278,7 @@ struct gacmn {
   gaint fwappend;            /* write mode (1): append */
   gaint fwexflg;             /* fwrite exact grid dims */
   gaint grdsflg;             /* Indicate whether to put grads atrib.  */
+  gaint grdsdflt;            /* grdsflg value restored by clear/display (set grads off permanent) */
   gaint timelabflg;          /* Indicate whether to put cur time atrib.  */
   gaint stnprintflg;         /* Indicate whether to put cur time atrib.  */
   gaint dbflg;               /* Double buffer mode flag     */

@@ -533,6 +533,7 @@ gaint i;
   gcmn.clthck = -1;
   gcmn.stidflg = 0;
   gcmn.grdsflg = 1;
+  gcmn.grdsdflt = 1;
   gcmn.timelabflg = 1;
   gcmn.stnprintflg = 0;
   gcmn.fgcnt = 0;

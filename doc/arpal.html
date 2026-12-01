@@ -61,6 +61,12 @@ color is -1 (in <a href="gradcomdsetccols.html">set ccols</a>, with
 <code>shaded</code>: before they were filled with color 0, the background,
 covering what was drawn below. A palette of more than 255 colors can so be
 drawn in blocks, each with -1 below and above its range.
+<li><b><a href="gradcomdsetgrads.html">set grads off permanent</a></b>
+(2.2.5-30, Daniele Carnevale): no GrADS logo and time label also after
+<code>clear</code> and <code>display</code>, until <code>set grads on</code>.
+<li><b>Map cache</b> (2.2.5-30, Daniele Carnevale): map files up to 20 MB
+(before 2 MB) are kept in memory, so also <code>hres_world</code> (11.8 MB)
+is not read again from disk at every map.
 <li><b>Command line history</b> (2.2.5-30): kept by default in
 <code>$HOME/.grads.log</code> in interactive sessions (before only with the
 <a href="gradcomdgrads.html">-H</a> option) and written after each command,

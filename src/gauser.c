@@ -109,7 +109,7 @@ static char *kwusage[131] = {
   /*  28 */ NULL,
   /*  29 */ "set clevs [lev1 lev2 ...]",
   /*  30 */ "set stid on|off",
-  /*  31 */ "set grads on|off",
+  /*  31 */ "set grads on|off [permanent]",
   /*  32 */ "set clab on|off|forced|masked|auto|format",
   /*  33 */ "set mproj off|scaled|latlon|nps|sps|robinson|mollweide|orthogr|lambert",
   /*  34 */ "set cterp on|off",
@@ -1633,7 +1633,7 @@ struct dbfld *fld,*nextfld;
     pcm->ayflg = 0;
     pcm->gridln = -9;
     pcm->rainmn = pcm->rainmx = 0.0;
-    pcm->grdsflg = 1;
+    pcm->grdsflg = pcm->grdsdflt;
     pcm->arrflg = 0;
     pcm->hemflg = -1;
     pcm->rotate = 0;
@@ -5717,7 +5717,7 @@ static gaint dcolor[10] = {-1, 1, 3, 7, 2, 6, 9, 10, 11, 12 };
     pcm->aflag2 = 0;
     pcm->axflg = 0;
     pcm->ayflg = 0;
-    pcm->grdsflg = 1;
+    pcm->grdsflg = pcm->grdsdflt;
     pcm->arrflg = 0;
     pcm->ptflg = 0;
     pcm->xexflg = 0; pcm->yexflg = 0;
@@ -7971,10 +7971,16 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     if ((cmd = nxtwrd (cmd)) == NULL) goto err;
     if (cmpwrd("on",cmd)) {
       pcm->grdsflg = 1;
+      pcm->grdsdflt = 1;
     }
     else if (cmpwrd("off",cmd)) {
       pcm->grdsflg = 0;
       pcm->timelabflg = 0;
+      /* 'set grads off permanent': also survives clear and display */
+      if ((cmd = nxtwrd (cmd)) != NULL) {
+        if (cmpwrd("permanent",cmd)) pcm->grdsdflt = 0;
+        else goto err;
+      }
     }
     else goto err;
   }
