@@ -406,3 +406,32 @@ Nate dalla visualizzazione in GrADS del composito satpy "geocolour" (GeoTIFF RGB
 66. release 2.2.5-26
 
 - grads.spec, opengrads.spec: release 26 e voce nel changelog. ChangeLog, changelog_2.2.5.txt, riepilogo_modifiche.txt e readme_dvd.txt aggiornati.
+
+Aggiornamento del 1 dicembre: release 2.2.5-27
+
+Seguito della 26: il composito "geocolour" disegnato come immagine RGB invece che con una palette quantizzata; geocolour.gs passa da 2,1 a 0,36 s a piena risoluzione, con i colori veri (niente bande dei 12 livelli per canale) e senza toccare la tabella dei colori.
+
+67. c72f04e: q rgb (src/gauser.c, gxdb.c, gx.h, doc)
+
+- q rgb: elenco dei colori, una riga per colore con gli argomenti di set rgb ("16 255 0 0 255", "17 tile 3"), cosi' uno script puo' salvarli e reimpostarli con 'set rgb 'riga; q rgb N un colore solo, "Color N is not defined" per un colore da 16 non definito. La tabella dei colori (gxdb.c) non ricordava quali colori fossero stati definiti (quelli non definiti valgono 150 150 150): flag rgbset impostato da gxdbacol, letto con gxdbqset. reinit non azzera i colori, come sempre in GrADS.
+- set rgb: il colore 2048 era accettato (controllo itt>2048) e poi ignorato da gxdbacol (COLORMAX 2048); il controllo 16-2047 ora vale anche per set rgb N tile M, che non ne aveva.
+- doc: gradcomdqrgb.html (nuova), gradcomdquery.html, gradcomdsetrgb.html, indexlist.html.
+
+68. 9997a98: gxout rgb (src/gagx.c, gauser.c, gxmeta.c, gxsubs.c, gxC.c, gxX.c, gxprint.c, gx.h, gxC.h, grads.h, doc)
+
+- set gxout rgb, d r;g;b[;alpha]: gargb costruisce un'immagine ARGB (premoltiplicata, come vuole cairo) con un pixel per punto di griglia, trasparente dove una delle griglie e' indefinita; valori fuori da 0-255 portati agli estremi.
+- La griglia deve essere un parallelogramma sulla pagina: posizione di (i,j) = P(1,1) + (i-1)a + (j-1)b, verificata con gxconv lungo i quattro bordi (tolleranza un quarto di cella); altrimenti errore (nps, robinson, mercator, levels non uniformi).
+- Nuovo comando -27 nel metafile (gxmeta.c): origine, passi di colonna e di riga, dimensioni e puntatore ai pixel; i pixel stanno in una lista sull'ancora della catena dei buffer e sono liberati con essa (clear, swap del double buffer, errore del buffer). Cosi' l'immagine si ridisegna al ridimensionamento della finestra e va in gxprint.
+- Punti d'ingresso facoltativi gxdrgb (display) e gxprgb (stampa), entrambi su gxCrgb: trasformazione affine dai pixel al dispositivo (vale anche per la pagina ruotata di gxprint), clip sull'area del grafico, filtro nearest se un punto e' piu' grande di un pixel, altrimenti good (media). X11 e GD non li hanno: l'immagine e' saltata, e se nessun plug-in la disegna d da' errore.
+- q gxinfo: "Last Graphic = Rgb" (gxnms aveva 29 elementi: l'indice 29 era fuori dalla tabella).
+- Provato: png, pdf, svg, eps, vpage, pagina verticale, sovrapposizione con contour e mappa, maskout trasparente, palette invariata (q rgb uguale prima e dopo), plug-in GD; valgrind senza errori ne' perdite con clear e double buffer ripetuti.
+- doc: gradgxoutrgb.html (nuova), gradcomdsetgxout.html, indexlist.html, arpal.html.
+
+69. bc3f5b5, fbf4c70: gxqrgb e colori 0-15 in q rgb (src/gxsubs.c, gauser.c, doc)
+
+- gxqrgb(colore,&r,&g,&b) era dichiarata in gx.h (e descritta come "Query color rgb values") dalla 2.2.1 ma mai scritta: ora c'e', con quella firma, e q rgb la usa per R, G, B (alpha e tile dalla tabella dei colori). La funzione che dice se i plug-in disegnano immagini si chiama gxqimg.
+- q rgb senza argomenti elenca anche i colori predefiniti 0-15. set rgb non li cambia, quindi per ripristinare una palette salvata si saltano le righe con colore < 16 (esempio nella doc).
+
+70. release 2.2.5-27
+
+- grads.spec, opengrads.spec: release 27 e voce nel changelog. ChangeLog, changelog_2.2.5.txt, riepilogo_modifiche.txt e readme_dvd.txt aggiornati.

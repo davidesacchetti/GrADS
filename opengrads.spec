@@ -18,7 +18,7 @@
 #
 Name:           grads
 Version:        2.2.5
-Release:        26%{?dist}
+Release:        27%{?dist}
 Summary:        Tool for easy acces, manipulation, and visualization of data
 
 Group:          Applications/Engineering
@@ -191,6 +191,12 @@ cat udpt | sed -e 's|GRADSPREFIX|%{_prefix}|g' > $RPM_BUILD_ROOT%{_datadir}/%{na
 %endif
 
 %changelog
+* Tue Dec 01 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-27
+- set gxout rgb: d r;g;b[;alpha] (values 0-255) draws an image with true
+  colors, without the color table, on screen and with gxprint (Cairo)
+- q rgb: the colors 0-15 and those defined with set rgb, one per line as
+  the arguments of set rgb; gxqrgb (declared since 2.2.1) implemented
+- set rgb: color 2048 refused (it was accepted and ignored), also for tiles
 * Mon Nov 30 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-26
 - grfill: cells of color -1 (set ccols -1, set black, outside cmin/cmax)
   are not filled, as in shaded; level of each cell found by bisection,

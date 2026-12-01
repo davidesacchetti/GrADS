@@ -29,6 +29,14 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
   identica. (2.2.5-8) Livello delle celle per bisezione, molto piu' veloce
   con molti livelli; il colore -1 (set ccols, set black, cmin/cmax) non
   riempie invece di riempire con lo sfondo. (2.2.5-26)
+- 'set gxout rgb': d r;g;b[;alpha] (0-255) disegna un'immagine a colori
+  veri senza usare la tabella dei colori, a schermo e con gxprint (Cairo);
+  latlon o scaled con griglia lineare. GeoTIFF 3700x3000 in circa 0,3 s.
+  (2.2.5-27)
+- 'q rgb': i colori 0-15 e quelli definiti con set rgb, una riga per colore
+  con gli argomenti di set rgb (per salvarli e reimpostarli); gxqrgb,
+  dichiarata dalla 2.2.1, implementata. set rgb rifiuta il colore 2048.
+  (2.2.5-27)
 - screen save/show su pixmap del server X: con ssh -X lo screen show non
   manda piu' l'immagine in rete (skew continuo lento su mmm-dev). (2.2.5-13)
 - Double buffer (dbuff/swap): niente perdita di memoria a ogni swap
@@ -117,7 +125,7 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
   rpmbuild -ba opengrads.spec --define "__install_path /opt/grads" \
        --define "module_dir /usr/share/Modules/modulefiles"
   (opengrads.spec compila anche le estensioni ARPAL; grads.spec no)
-- Release in uso: 2.2.5-26.
+- Release in uso: 2.2.5-27.
 
 
 5. GRADSPY (repository separato /opt/other/gradspy)
