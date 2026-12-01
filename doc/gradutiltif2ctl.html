@@ -44,7 +44,8 @@ PixelIsArea or PixelIsPoint);
 <p>
 In the other cases the file is converted with GDAL into a raw binary file
 (<code>.bin</code>, ENVI format, with its <code>.hdr</code>) next to the
-descriptor:
+descriptor (the <code>.bin.aux.xml</code> with the metadata that GDAL
+writes next to it is removed after reading, <span class="red">2.2.5-29</span>):
 <ul>
 <li>compressed data, tiled images, bands interleaved by pixel, bands of
 different types: <code>gdal_translate</code>;
@@ -75,7 +76,16 @@ ExtraSamples), with <code>-v</code> as prefix if given (<code>-v sat</code>:
 <code>satr</code>, <code>satg</code>, ...); otherwise
 <i>name</i><code>_1</code>, <i>name</i><code>_2</code>, ...
 (<span class="red">2.2.5-26</span>; before, <i>name</i>1, <i>name</i>2, ...
-with the name cut to 12 characters).</ul>
+with the name cut to 12 characters). Other names are given with
+<code>-n</code>.</ul>
+<code>-n <i>names</i></code>
+<ul>(<span class="red">2.2.5-29</span>) Names of the variables, one for each
+band, separated by commas, each one optionally followed by
+<code>:</code><i>description</i>: for example <code>-n r,g,b,a</code> or
+<code>-n ir:IR 10.5,wv:WV 6.2</code> (quote the argument if it contains
+blanks). The number of names must be the number of bands; only with one
+variable for each band (<code>-b vars</code>). Without descriptions the
+description is "banda <i>n</i>".</ul>
 <code>-t <i>time</i></code>
 <ul>Initial time of TDEF, for example <code>14:20Z27nov2026</code>. The
 default (<span class="red">2.2.5-26</span>) is the date and time in the name

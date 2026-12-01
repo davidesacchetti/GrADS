@@ -240,12 +240,16 @@ def convert(tif, info, out, args):
     r = subprocess.run(cmd)
     if r.returncode:
         die('conversione fallita')
+    aux = out + '.aux.xml'   # metadati PAM che GDAL scrive accanto all'ENVI
     # il risultato e' un ENVI (raw + .hdr): ne rileggo la georeferenziazione
     # con gdalinfo, perche' gdalwarp cambia griglia
     need('gdalinfo')
     import json
     js = json.loads(subprocess.run(['gdalinfo', '-json', out], capture_output=True,
                                    text=True, check=True).stdout)
+    # letti i metadati, il .aux.xml non serve a GrADS: lo rimuovo
+    if os.path.exists(aux):
+        os.remove(aux)
     gt = js['geoTransform']
     if gt[2] or gt[4]:
         die('griglia ruotata anche dopo la conversione')
@@ -272,6 +276,23 @@ def convert(tif, info, out, args):
             'geo': (gt[0], gt[1], gt[3], -gt[5]), 'header': 0,
             'photometric': info['photometric'],
             'extrasamples': info['extrasamples']}
+
+
+def parse_names(spec, nb):
+    """Nomi dati con -n: 'r,g,b,a' o con descrizione 'r:rosso,g:verde,...'."""
+    out = []
+    for item in spec.split(','):
+        name, _, desc = item.strip().partition(':')
+        name = name.strip().lower()
+        if not re.match(r'^[a-z][a-z0-9_]{0,14}$', name):
+            die('-n: nome non valido per GrADS: "%s" (lettera iniziale, poi lettere, '
+                'cifre o _, al massimo 15 caratteri)' % name)
+        out.append((name, desc.strip() or 'banda %d' % (len(out) + 1)))
+    if len(out) != nb:
+        die('-n: %d nomi per %d bande' % (len(out), nb))
+    if len(set(n for n, _ in out)) != nb:
+        die('-n: nomi ripetuti')
+    return out
 
 
 def band_names(info, nb, var):
@@ -378,9 +399,12 @@ def write_ctl(ctl, dset, d, args, title):
               'YDEF %d LINEAR %s %s' % (ny, fmtnum(lat0), fmtnum(dy)),
               'ZDEF %d LINEAR 1 1' % nz,
               'TDEF %d LINEAR %s %s' % (nt, args.tstart, args.tinc)]
-    if mode == 'vars' and nb > 1:
+    if args.names and mode != 'vars':
+        die('-n vale solo con una variabile per banda (-b vars)')
+    if mode == 'vars' and (nb > 1 or args.names):
+        names = parse_names(args.names, nb) if args.names else band_names(d, nb, args.var)
         lines.append('VARS %d' % nb)
-        for name, desc in band_names(d, nb, args.var):
+        for name, desc in names:
             lines.append('%-15s 0 %s %s' % (name, units, desc))
     else:
         lines.append('VARS 1')
@@ -401,6 +425,11 @@ def main():
     p.add_argument('-v', '--var', help='nome della variabile (def.: dal nome del file)')
     p.add_argument('-u', '--undef', type=float,
                    help='valore undef (def.: il nodata del tif, altrimenti %g)' % UNDEF_DEFAULT)
+    p.add_argument('-n', '--names',
+                   help='nomi delle variabili, uno per banda, separati da virgole, '
+                   'con descrizione facoltativa: es. r,g,b,a oppure '
+                   'r:rosso,g:verde,b:blu,a:alpha (def.: r g b a per i TIFF RGB, '
+                   'altrimenti <var>_1, <var>_2, ...)')
     p.add_argument('-b', '--bands', choices=['vars', 'levels', 'times'], default='vars',
                    help='con piu\' bande: una variabile per banda (def.), '
                    'livelli Z o istanti T')
@@ -435,6 +464,10 @@ def main():
         ctl += '.ctl'
 
     info = tiff_info(tif)
+    if args.names:   # controllo subito, prima di un'eventuale conversione
+        if args.bands != 'vars' and info['nb'] > 1:
+            die('-n vale solo con una variabile per banda (-b vars)')
+        parse_names(args.names, info['nb'])
     if not args.tstart:
         t, src = time_from_name(tif), 'nome del file'
         if t is None:
