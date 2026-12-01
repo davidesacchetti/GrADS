@@ -19,6 +19,7 @@
 #endif /* HAVE_CONFIG_H */
 
 #include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>
@@ -1197,7 +1198,9 @@ char *ch,*cdat,*fname;
       if (*(ch+i) != *(name+i)) break;
       i++;
     }
-    if (*(ch+i)=='\0') { 
+    /* ARPAL 2.2.5-30: whole name (a cached name that was only the start
+       of this one matched: mres_world after mres drew mres) */
+    if (*(ch+i)=='\0' && *(name+i)=='\0') { 
       cmc = pmc; 
       mcpos = 0;
       mclen = cmc->size;
@@ -1294,14 +1297,14 @@ char *ch,*cdat,*fname;
 
 gaint gxwread (char *rec, gaint len) {
 gaint i;
-char *cdat;
 
-  cdat = cmc->data;
-  i = 0;
-  while (i<len && mcpos<mclen) {
-    *(rec+i) = *(cdat+mcpos);
-    i++;  mcpos++;
-  }
+  /* ARPAL 2.2.5-30: memcpy (it was copied one byte at a time, slower than
+     reading the file with fread) */
+  i = mclen - mcpos;
+  if (i > len) i = len;
+  if (i < 0) i = 0;
+  memcpy (rec, cmc->data + mcpos, i);
+  mcpos += i;
   return (i);
 }
 
