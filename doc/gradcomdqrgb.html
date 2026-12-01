@@ -17,13 +17,13 @@
 <code>q rgb</code><br>
 <code>q rgb <i>color#</i></code>
 <p>
-Lists the colors defined with <a href="gradcomdsetrgb.html">set rgb</a>
-(<span class="red">GrADS 2.2.5-27</span>). Without arguments the first line
+Lists the colors in use (<span class="red">GrADS 2.2.5-27</span>): the
+<a href="16colors.html">predefined colors</a> 0 to 15 and those defined with
+<a href="gradcomdsetrgb.html">set rgb</a>. Without arguments the first line
 is <code>Number of colors = <i>n</i></code>, followed by one line for each
-color defined, in increasing order. With <code><i>color#</i></code> (0 to
-2047) only that color is returned; the predefined colors 0 to 15 are always
-returned, a color from 16 not defined with <code>set rgb</code> gives
-<code>Color <i>color#</i> is not defined</code>.
+color, in increasing order. With <code><i>color#</i></code> (0 to 2047) only
+that color is returned; a color from 16 not defined with <code>set rgb</code>
+gives <code>Color <i>color#</i> is not defined</code>.
 
 <p>
 Each color line holds the arguments of <code>set rgb</code>:
@@ -33,10 +33,16 @@ the alpha value as it was given, 255 by default)<br>
 <code><i>color#</i> tile <i>pattern#</i></code> for a tile pattern
 </ul>
 so a script can save the colors and set them again later with
-<code>'set rgb '<i>line</i></code>.
+<code>'set rgb '<i>line</i></code>, skipping the colors 0 to 15 that
+<code>set rgb</code> does not change.
 
 <h3>Usage Notes</h3>
 <ol>
+<li>The colors 0 to 15 are listed as defined in GrADS; when the background
+is white (<code>set display color white</code>, <code>gxprint ... white</code>)
+colors 0 and 1 are swapped when drawing.
+
+<p>
 <li>The colors are not reset by <a href="gradcomdreinit.html">reinit</a>,
 as in all GrADS versions: <code>q rgb</code> lists every color defined since
 GrADS started.
@@ -47,7 +53,12 @@ GrADS started.
 ga-&gt; set rgb 16 255 0 0
 ga-&gt; set rgb 17 0 0 255 128
 ga-&gt; q rgb
-Number of colors = 2
+Number of colors = 18
+0 0 0 0 255
+1 255 255 255 255
+2 250 60 60 255
+...
+15 170 170 170 255
 16 255 0 0 255
 17 0 0 255 128
 ga-&gt; q rgb 4
@@ -61,7 +72,7 @@ saved = result
 i = 2
 l = sublin(saved,i)
 while (l != '')
-  'set rgb 'l
+  if (subwrd(l,1) > 15); 'set rgb 'l; endif
   i = i + 1
   l = sublin(saved,i)
 endwhile

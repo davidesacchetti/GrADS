@@ -3010,7 +3010,7 @@ gadouble minvals[4], maxvals[4],dval;
     gaprnt (2,"  q gxinfo   Returns graphics environment info\n");
     gaprnt (2,"  q gxout    Gives current gxout settings\n");
     gaprnt (2,"  q pos      Waits for mouse click, returns position and widget info\n");
-    gaprnt (2,"  q rgb      Returns the colors defined with set rgb\n");
+    gaprnt (2,"  q rgb      Returns the colors 0-15 and those defined with set rgb\n");
     gaprnt (2,"  q sdfwrite Returns status of self-describing fwrite options\n");
     gaprnt (2,"  q shades   Returns colors and levels of shaded contours\n");
     gaprnt (2,"  q shp      Lists the contents of a shapefile\n");
@@ -3058,8 +3058,9 @@ gadouble minvals[4], maxvals[4],dval;
     }
   }
   else if (cmpwrd(arg,"rgb")) {
-    /* ARPAL 2.2.5-27: colors defined with set rgb.  Each line is
-       "color# R G B A" or "color# tile pattern#", the arguments of set rgb */
+    /* ARPAL 2.2.5-27: the predefined colors 0-15 and those defined with
+       set rgb.  Each line is "color# R G B A" or "color# tile pattern#", the
+       arguments of set rgb */
     if ((arg = nxtwrd (arg)) != NULL) {
       if (intprs(arg,&fn) == NULL || fn<0 || fn>=COLORMAX) {
         snprintf(pout,1255,"QUERY RGB Error: color number must be between 0 and %d\n",COLORMAX-1);
@@ -3077,12 +3078,12 @@ gadouble minvals[4], maxvals[4],dval;
         gaprnt (2,pout);
       }
     } else {
-      cnt = 0;
+      cnt = 16;
       for (i=16; i<COLORMAX; i++) if (gxdbqset(i)) cnt++;
       snprintf(pout,1255,"Number of colors = %d\n",cnt);
       gaprnt (2,pout);
-      for (i=16; i<COLORMAX; i++) {
-        if (!gxdbqset(i)) continue;
+      for (i=0; i<COLORMAX; i++) {
+        if (i>15 && !gxdbqset(i)) continue;
         gxdbqcol(i, &dbq);
         gxqrgb(i, &qr, &qg, &qb);
         if (dbq.tile != -999) snprintf(pout,1255,"%d tile %d\n",i,dbq.tile);
