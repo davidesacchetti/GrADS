@@ -49,6 +49,254 @@ extern struct gamfcmn mfcmn;
 static char *cdims[7] = {"None","Lon","Lat","Lev","Time","Ens","Val"};
 static char *ccdims[6] = {"Xdim","Ydim","Zdim","Tdim","Edim","Val"}; 
 static char pout[1256];   /* Build error msgs here */
+
+/* ARPAL 2.2.5-28: help for mistyped set commands (gasetsug, gausage) */
+static char *setopts[] = {
+  "annot", "antialias", "arrlab", "arrowhead", "arrscl", "background",
+  "barbase", "barbopts", "bargap", "baropts", "black", "button",
+  "cachesf", "ccolor", "ccols", "chunksize", "cint", "clab", "clevs",
+  "clip", "clopts", "clskip", "cmark", "cmax", "cmin", "coslat",
+  "csmooth", "cstyle", "cterp", "cthick", "datawarn", "dbuff", "defval",
+  "dfile", "dialog", "dignum", "digsiz", "display", "dropmenu", "e",
+  "ens", "fgvals", "fill", "font", "frame", "fwrite", "geotiff", "grads",
+  "grid", "gridln", "gxout", "hempref", "hershey", "imprun", "kml", "lat",
+  "lev", "lfcols", "line", "log1d", "lon", "loopdim", "looping", "lwid",
+  "map", "mdlopts", "missconn", "misswarn", "mpdraw", "mpdset", "mproj",
+  "mpt", "mpvals", "parea", "poli", "prnopts", "rband", "rbcols",
+  "rbrange", "rgb", "sdfattr", "sdfwrite", "shp", "shpattr", "shpopts",
+  "stat", "stid", "stnprint", "string", "strmden", "strmopts", "strsiz",
+  "t", "tile", "time", "timelab", "tlsupp", "undef", "vpage", "vrange",
+  "vrange2", "warn", "wtitle", "wxcols", "wxopt", "x", "xaxis", "xflip",
+  "xlab", "xlabs", "xlevs", "xlint", "xlopts", "xlpos", "xsize", "xyrev",
+  "y", "yaxis", "yflip", "ylab", "ylabs", "ylevs", "ylint", "ylopts",
+  "ylpos", "z", "zlog",
+  NULL};
+
+/* ARPAL 2.2.5-28: syntax of each set option, same index as kwds, printed
+   after "Missing or invalid arguments" (continuation lines separated by \n) */
+static char *kwusage[131] = {
+  /*   0 */ "set x x1 [x2]",
+  /*   1 */ "set y y1 [y2]",
+  /*   2 */ "set z z1 [z2]",
+  /*   3 */ "set t t1|last [t2|last]",
+  /*   4 */ "set lon lon1 [lon2]",
+  /*   5 */ "set lat lat1 [lat2]",
+  /*   6 */ "set lev lev1 [lev2]",
+  /*   7 */ "set time time1 [time2]",
+  /*   8 */ "set cint value",
+  /*   9 */ "set cstyle style",
+  /*  10 */ "set ccolor color|rainbow|revrain",
+  /*  11 */ "set loopdim x|y|z|t|e",
+  /*  12 */ "set looping on|off",
+  /*  13 */ NULL,
+  /*  14 */ "set dfile n",
+  /*  15 */ "set vrange auto|min max",
+  /*  16 */ "set csmooth on|off|linear",
+  /*  17 */ "set grid on|off|horizontal|vertical [style [color [thickness]]]",
+  /*  18 */ "set cmark marker",
+  /*  19 */ "set xaxis min max [incr]",
+  /*  20 */ "set yaxis min max [incr]",
+  /*  21 */ "set gxout contour|shaded|shade1|shade2|shade2b|grfill|grid|fgrid|\n          vector|stream|barb|rgb|scatter|value|wxsym|model|findstn|\n          stnmark|line|bar|errbar|linefill|stat|print|fwrite|\n          geotiff|kml|imap|shp|tserwx|tserbarb",
+  /*  22 */ "set black off|min max",
+  /*  23 */ "set dignum n",
+  /*  24 */ "set digsiz size",
+  /*  25 */ "set cmin value",
+  /*  26 */ "set cmax value",
+  /*  27 */ "set arrscl size [magnitude]",
+  /*  28 */ NULL,
+  /*  29 */ "set clevs [lev1 lev2 ...]",
+  /*  30 */ "set stid on|off",
+  /*  31 */ "set grads on|off",
+  /*  32 */ "set clab on|off|forced|masked|auto|format",
+  /*  33 */ "set mproj off|scaled|latlon|nps|sps|robinson|mollweide|orthogr|lambert",
+  /*  34 */ "set cterp on|off",
+  /*  35 */ "set xsize xpixels ypixels",
+  /*  36 */ "set ccols [color1 color2 ...]",
+  /*  37 */ "set mpvals off|lonmin lonmax latmin latmax",
+  /*  38 */ "set mpdset file [file ...]",
+  /*  39 */ "set vpage off|xmin xmax ymin ymax",
+  /*  40 */ "set parea off|xmin xmax ymin ymax",
+  /*  41 */ "set line color [style [thickness]]",
+  /*  42 */ "set string color [bl|bc|br|l|c|r|tl|tc|tr [thickness [rotation]]]",
+  /*  43 */ "set strsiz hsize [vsize]",
+  /*  44 */ "set rgb color red green blue [alpha]|color tile n",
+  /*  45 */ "set fgvals [value color [value color ...]]",
+  /*  46 */ "set map auto|color [style [thickness]]",
+  /*  47 */ "set barbase bottom|top|value",
+  /*  48 */ "set bargap n",
+  /*  49 */ "set cthick thickness",
+  /*  50 */ "set mpdraw on|off",
+  /*  51 */ "set poli on|off",
+  /*  52 */ "set dbuff on|off|hold|release",
+  /*  53 */ "set xyrev on|off",
+  /*  54 */ "set xflip on|off",
+  /*  55 */ "set yflip on|off",
+  /*  56 */ "set annot color [thickness]",
+  /*  57 */ "set display color|grey|greyscale|white|black [white|black]",
+  /*  58 */ "set background color",
+  /*  59 */ "set rbcols auto|[color1 color2 ...]",
+  /*  60 */ "set rbrange min max",
+  /*  61 */ "set missconn on|off",
+  /*  62 */ "set imprun off|script",
+  /*  63 */ "set zlog on|off",
+  /*  64 */ NULL,
+  /*  65 */ "set frame on|off|circle",
+  /*  66 */ "set clip xmin xmax ymin ymax",
+  /*  67 */ "set vrange2 min max",
+  /*  68 */ "set arrowhead size",
+  /*  69 */ "set mdlopts [blank|noblank] [dig3|nodig3]",
+  /*  70 */ "set xlopts color [thickness [size]]",
+  /*  71 */ "set ylopts color [thickness [size]]",
+  /*  72 */ "set clopts color [thickness [size]]",
+  /*  73 */ "set xlab on|off|forced|masked|auto|format",
+  /*  74 */ "set ylab on|off|forced|masked|auto|format",
+  /*  75 */ "set xlevs [value1 value2 ...]",
+  /*  76 */ "set ylevs [value1 value2 ...]",
+  /*  77 */ "set xlint value",
+  /*  78 */ "set ylint value",
+  /*  79 */ "set misswarn on|off file",
+  /*  80 */ "set button fc [bc [oc [oc2 [tfc [tbc [toc [toc2 [thickness]]]]]]]]",
+  /*  81 */ NULL,
+  /*  82 */ "set baropts outline|filled",
+  /*  83 */ "set lfcols above below",
+  /*  84 */ "set wxcols c1 c2 c3 c4 c5",
+  /*  85 */ "set font n [file filename]",
+  /*  86 */ "set fwrite [-be|-le] [-sq|-st] [-ap|-cl] file",
+  /*  87 */ "set xlpos offset [b|bottom|t|top]",
+  /*  88 */ "set ylpos offset [l|left|r|right]",
+  /*  89 */ "set clskip n [minlen]",
+  /*  90 */ NULL,
+  /*  91 */ "set arrlab on|off",
+  /*  92 */ "set mpt type|* off|color [style [thick]]",
+  /*  93 */ "set wxopt wxsym|mark|char",
+  /*  94 */ "set xlabs off|lab1|lab2|...",
+  /*  95 */ "set ylabs off|lab1|lab2|...",
+  /*  96 */ "set fill on|off|open|solid|dot density|line density angle",
+  /*  97 */ NULL,
+  /*  98 */ NULL,
+  /*  99 */ "set timelab on|off",
+  /* 100 */ "set warn on|off",
+  /* 101 */ "set stnprint on|off",
+  /* 102 */ "set stat on|off",
+  /* 103 */ "set tlsupp year|month",
+  /* 104 */ "set gridln auto|off|color",
+  /* 105 */ "set hempref auto|shem|nhem",
+  /* 106 */ "set prnopts format [numl [numb [u]]]",
+  /* 107 */ "set datawarn on|off",
+  /* 108 */ "set dialog pc [fc [bc [oc [thickness [n|numeric]]]]]",
+  /* 109 */ NULL,
+  /* 110 */ "set coslat on|off",
+  /* 111 */ "set e e1|last [e2|last]",
+  /* 112 */ "set ens name1 [name2]",
+  /* 113 */ "set sdfwrite [-flt|-dbl] [-nc3|-nc4] [-3dz|-3dt|-4d|-4de|-5d]\n             [-rt] [-re] [-zip] [-chunk] file",
+  /* 114 */ "set sdfattr varname char|short|int|float|double name value",
+  /* 115 */ "set geotiff [-flt|-dbl] file",
+  /* 116 */ "set kml [-img|-line|-poly] file",
+  /* 117 */ NULL,
+  /* 118 */ "set chunksize xsize [ysize [zsize [tsize [esize]]]]",
+  /* 119 */ "set cachesf n",
+  /* 120 */ "set shpopts fillcolor [marktype [marksize]]",
+  /* 121 */ "set shp [-pt|-ln|-poly] [-fmt len prec] file",
+  /* 122 */ "set shpattr name string|int|double value",
+  /* 123 */ "set log1d loglog|logh|logv|off",
+  /* 124 */ "set strmopts density [spacing [size [type]]]",
+  /* 125 */ "set tile n type [width [height [lwid [fgcolor [bgcolor]]]]]\nset tile n 0 file.png",
+  /* 126 */ "set hershey on|off",
+  /* 127 */ "set lwid n thickness",
+  /* 128 */ "set antialias on|off",
+  /* 129 */ "set barbopts outline|filled",
+  /* 130 */ "set wtitle title"};
+
+/* print the syntax of a set option after an error */
+static void gausage (gaint kwrd) {
+char *p,*q;
+gaint first;
+  if (kwrd<0 || kwrd>130 || kwusage[kwrd]==NULL) return;
+  p = kwusage[kwrd];
+  first = 1;
+  while (*p) {
+    q = p;
+    while (*q && *q!='\n') q++;
+    snprintf(pout,1255,"%s%.*s\n", first ? "  Usage: " : "         ", (int)(q-p), p);
+    gaprnt (0,pout);
+    first = 0;
+    p = *q ? q+1 : q;
+  }
+}
+
+/* edit distance (insertions, deletions, substitutions, swaps of two
+   adjacent characters) between two words of at most 31 characters */
+static gaint gaedist (char *a, gaint la, char *b, gaint lb) {
+gaint d[32][32],i,j,c,v;
+  if (la>31) la = 31;
+  if (lb>31) lb = 31;
+  for (i=0; i<=la; i++) d[i][0] = i;
+  for (j=0; j<=lb; j++) d[0][j] = j;
+  for (i=1; i<=la; i++) {
+    for (j=1; j<=lb; j++) {
+      c = (a[i-1]==b[j-1]) ? 0 : 1;
+      v = d[i-1][j]+1;
+      if (d[i][j-1]+1<v) v = d[i][j-1]+1;
+      if (d[i-1][j-1]+c<v) v = d[i-1][j-1]+c;
+      if (i>1 && j>1 && a[i-1]==b[j-2] && a[i-2]==b[j-1] && d[i-2][j-2]+1<v) v = d[i-2][j-2]+1;
+      d[i][j] = v;
+    }
+  }
+  return (d[la][lb]);
+}
+
+/* unknown set option: suggest the options at the smallest edit distance
+   (at most 1, or 2 from 5 characters) and those starting with the word;
+   if none, list all the options */
+static void gasetsug (char *cmd) {
+char wrd[32],*p,*q;
+gaint i,n,len,dmin,dmax,dd,cnt,col;
+  for (n=0; n<31 && cmd[n]!='\0' && cmd[n]!=' ' && cmd[n]!='\t' && cmd[n]!='\n'; n++) wrd[n] = cmd[n];
+  wrd[n] = '\0';
+  if (n==0) return;
+  dmax = (n>=5) ? 2 : 1;
+  dmin = 99;
+  for (i=0; setopts[i]; i++) {
+    len = strlen(setopts[i]);
+    dd = gaedist(wrd,n,setopts[i],len);
+    if (dd<dmin) dmin = dd;
+  }
+  cnt = 0;
+  pout[0] = '\0';
+  for (i=0; setopts[i]; i++) {
+    p = setopts[i];
+    len = strlen(p);
+    if ((dmin<=dmax && gaedist(wrd,n,p,len)==dmin) || (len>n && strncmp(p,wrd,n)==0)) {
+      if (strlen(pout)+len+8>1200) break;
+      strcat(pout, cnt ? ", " : "  Did you mean: set ");
+      strcat(pout, p);
+      cnt++;
+    }
+  }
+  if (cnt) {
+    strcat(pout," ?\n");
+    gaprnt (0,pout);
+    return;
+  }
+  gaprnt (0,"  Valid SET options:\n");
+  pout[0] = '\0';
+  col = 0;
+  for (i=0; setopts[i]; i++) {
+    q = setopts[i];
+    len = strlen(q);
+    if (col+len+1>74) {
+      strcat(pout,"\n");
+      gaprnt (0,pout);
+      pout[0] = '\0';
+      col = 0;
+    }
+    strcat(pout, col ? " " : "    ");
+    strcat(pout, q);
+    col += len + (col ? 1 : 4);
+  }
+  strcat(pout,"\n");
+  gaprnt (0,pout);
+}
 static struct gacmn *savpcm;
 static struct gxdsubs *dsubs=NULL; /* function pointers for display  */
 static struct gxpsubs *psubs=NULL; /* function pointers for printing */
@@ -7379,21 +7627,21 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     else goto err;
   }
   else if (cmpwrd("timelab",cmd)) {
-    kwrd = 100;
+    kwrd = 99;     /* ARPAL 2.2.5-28: was 100 (WARN) */
     if ((cmd = nxtwrd (cmd)) == NULL) goto err;
     if (cmpwrd("on",cmd)) pcm->timelabflg = 1;
     else if (cmpwrd("off",cmd)) pcm->timelabflg = 0;
     else goto err;
   }
   else if (cmpwrd("stnprint",cmd)) {
-    kwrd = 102;
+    kwrd = 101;    /* ARPAL 2.2.5-28: was 102 (STAT) */
     if ((cmd = nxtwrd (cmd)) == NULL) goto err;
     if (cmpwrd("on",cmd) ) pcm->stnprintflg = 1;
     else if (cmpwrd("off",cmd) ) pcm->stnprintflg = 0;
     else goto err;
   }
   else if (cmpwrd("warn",cmd)) {
-    kwrd = 101;
+    kwrd = 100;    /* ARPAL 2.2.5-28: was 101 (STNPRINT) */
     if ((cmd = nxtwrd (cmd)) == NULL) goto err;
     if (cmpwrd("on",cmd) ) mfcmn.warnflg = 1;
     else if (cmpwrd("off",cmd) ) mfcmn.warnflg = 0;
@@ -7753,14 +8001,18 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     gaprnt (0,"  Operand = ");
     gaprnt (0,cmd);
     gaprnt (0,"\n");
+    gasetsug (cmd);
     return (1);
   }
   return (0);
 
 err:
   gaprnt (0,"SET error:  Missing or invalid arguments ");
-  snprintf(pout,1255,"for %s option\n",kwds[kwrd]);
-  gaprnt (0,pout);
+  if (kwrd>=0 && kwrd<=130) {
+    snprintf(pout,1255,"for %s option\n",kwds[kwrd]);
+    gaprnt (0,pout);
+    gausage (kwrd);
+  } else gaprnt (0,"\n");
   return (1);
 
 errf:

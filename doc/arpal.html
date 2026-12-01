@@ -61,6 +61,14 @@ color is -1 (in <a href="gradcomdsetccols.html">set ccols</a>, with
 <code>shaded</code>: before they were filled with color 0, the background,
 covering what was drawn below. A palette of more than 255 colors can so be
 drawn in blocks, each with -1 below and above its range.
+<li><b>Errors of <code>set</code></b> (2.2.5-28): after "Missing or invalid
+arguments" the syntax of the option is printed (e.g. for
+<code>set gxout grb</code> all the graphics types); for an unknown option
+the closest ones are suggested (<code>set gxot</code>: <code>Did you mean:
+set gxout</code>; <code>set mp</code>: all the options starting with
+<code>mp</code>), otherwise all the options are listed. The errors of
+<code>set timelab</code>, <code>set warn</code> and <code>set stnprint</code>
+named the wrong option (WARN, STNPRINT, STAT).
 <li><b><a href="gradgxoutrgb.html"><code>set gxout rgb</code></a></b>
 (2.2.5-27): <code>d r;g;b[;alpha]</code> draws three or four grids (0-255)
 as one image with true colors, without the color table: RGB composites (e.g.
