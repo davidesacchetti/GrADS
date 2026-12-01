@@ -415,11 +415,32 @@ def write_ctl(ctl, dset, d, args, title):
         f.write('\n'.join(lines) + '\n')
 
 
+ESEMPI = """esempi:
+  tif2ctl 202611271420_geocolour.tif
+      RGB(A): variabili r g b a da sole; TDEF dal nome (14:20Z27nov2026)
+  tif2ctl -n ir,wv satellite_2bande.tif
+      piu' bande, i nomi delle variabili: uno per banda, nell'ordine
+  tif2ctl -n "ir:IR 10.5 micron,wv:vapore 6.2 micron" satellite_2bande.tif
+      nomi con la descrizione (fra virgolette se contiene spazi)
+  tif2ctl -v sat satellite_3bande.tif
+      senza -n: sat_1 sat_2 sat_3 (per un RGB: satr satg satb)
+  tif2ctl -b times -t 00z19nov2026 -i 1hr pioggia_24bande.tif
+      bande come istanti: una variabile, 24 ore
+  tif2ctl -z 2 -o /tmp 202611271420_geocolour.tif
+      griglia ridotta a meta' (mappe piu' veloci), ctl e .bin in /tmp
+
+  Il numero di bande: se i nomi di -n non sono tanti quante le bande,
+  tif2ctl lo dice (es. "-n: 3 nomi per 4 bande"); oppure gdalinfo file.tif.
+"""
+
+
 def main():
     p = argparse.ArgumentParser(
+        formatter_class=argparse.RawDescriptionHelpFormatter,
         description='Crea un descrittore GrADS (.ctl) per un GeoTIFF. Se il file '
         'e\' leggibile cosi\' com\'e\' il ctl punta al .tif, altrimenti lo '
-        'converte con GDAL in un binario grezzo accanto al ctl.')
+        'converte con GDAL in un binario grezzo accanto al ctl.',
+        epilog=ESEMPI)
     p.add_argument('tif', help='file GeoTIFF')
     p.add_argument('ctl', nargs='?', help='descrittore da creare (def.: file.ctl)')
     p.add_argument('-v', '--var', help='nome della variabile (def.: dal nome del file)')
