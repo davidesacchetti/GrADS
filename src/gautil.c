@@ -2406,6 +2406,10 @@ off_t ftello(FILE *stream) {
    are stripped.  The number of characters entered before the
    CR is returned.                                                    */
 
+/* ARPAL 2.2.5-30: called after each command added to the history; set by
+   grads.c (gahistapp), NULL in the utilities that use gautil.c alone */
+void (*gahisthook)(void) = NULL;
+
 gaint nxrdln (char *cmd, char *prompt) {
 char *ch, *ch2;
 
@@ -2416,7 +2420,10 @@ char *ch, *ch2;
     ch2 = ch;
     while (*ch == ' ') ch++;   /* Skip leading blanks */
     strcpy(cmd, ch);
-    if (*ch) add_history(ch);   /* Skip blank lines */
+    if (*ch) {                 /* Skip blank lines */
+      add_history(ch);
+      if (gahisthook) gahisthook();  /* ARPAL 2.2.5-30: saved at once in the history file */
+    }
   }
   return(strlen(cmd)+1);
 }

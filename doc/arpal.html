@@ -61,6 +61,13 @@ color is -1 (in <a href="gradcomdsetccols.html">set ccols</a>, with
 <code>shaded</code>: before they were filled with color 0, the background,
 covering what was drawn below. A palette of more than 255 colors can so be
 drawn in blocks, each with -1 below and above its range.
+<li><b>Command line history</b> (2.2.5-30): kept by default in
+<code>$HOME/.grads.log</code> in interactive sessions (before only with the
+<a href="gradcomdgrads.html">-H</a> option) and written after each command,
+so it is not lost when GrADS ends without <code>quit</code> (Ctrl-C, window
+closed, crash) and sessions at the same time do not overwrite each other;
+the last 1000 commands are read at start. Commands piped to GrADS are not
+saved.
 <li><b>Help on command errors</b> (2.2.5-28): after a syntax error (missing
 or invalid arguments) every command prints its syntax on a
 <code>Usage:</code> line: <code>set</code> options, <code>draw</code>,

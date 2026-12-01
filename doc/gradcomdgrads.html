@@ -143,7 +143,7 @@ href="functions.html">functions</a> are provided. In addition, users may add the
   </tr>
   <tr bgcolor="c5d5ff">
     <td><code>-H <em>filename</em></code></td>
-    <td>Enables command line logging to <code><em>filename</em></code>. If <code><em>filename</em></code> is not provided, command history written to file $HOME/.grads.log</td>
+    <td>Command line history in <code><em>filename</em></code> instead of the default <code>$HOME/.grads.log</code>. <span class="style1">ARPAL 2.2.5-30:</span> the history is kept by default (before only with <code>-H</code>) in interactive sessions, with command line editing on and the commands typed at a terminal (not piped, not with <code>-u</code>): each command is appended to the file as soon as it is typed, so it is not lost when the session ends without <code>quit</code>, and sessions running at the same time keep all their commands. The last 1000 commands are read at start (arrow up, <code>history</code>, <code>repeat</code>). With <code>-E</code> (no command line editing) there is no history.</td>
   </tr>
   <tr bgcolor="c5d5ff">
     <td><code>-l</code></td>

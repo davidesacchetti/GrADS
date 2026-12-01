@@ -43,9 +43,14 @@ void gxcurs (gaint);
 
 #if READLINE ==1
 #include <time.h>
+#include <unistd.h>
 #include <readline/history.h>
 extern gaint history_length;
 void write_command_log(char *logfile);
+void gahistapp (void);
+/* ARPAL 2.2.5-30: history file, written after each command typed (NULL:
+   no history file) */
+static char *histfile = NULL;
 #endif
 
 static struct gaupb *upba=NULL;     /* Anchor for user defined plug-in */
@@ -328,10 +333,25 @@ int main (int argc, char *argv[])  {
 #endif
   
 #if READLINE == 1
-  if (wrhstflg && logfile != NULL) {
-    printf("Command line history in %s\n",logfile);
-    history_truncate_file(logfile,256); 
-    read_history(logfile); /* read last 256 cmd */
+  /* ARPAL 2.2.5-30: the history is kept by default (before only with -H)
+     in interactive sessions: command line editing on and commands typed at
+     a terminal, not piped or from IPC. Each command is appended to the file
+     as soon as it is typed (gahistapp), so it is not lost if the session
+     ends without quit, and sessions at the same time do not overwrite each
+     other's commands (write_history at quit rewrote the whole file). */
+  if (hstflg && logfile != NULL && isatty(0)) {
+    FILE *hf;
+    hf = fopen(logfile,"a");     /* append_history needs an existing file */
+    if (hf) {
+      fclose(hf);
+      histfile = logfile;
+      gahisthook = gahistapp;
+      history_truncate_file(logfile,1000);
+      read_history(logfile);     /* the last 1000 commands */
+      if (wrhstflg) printf("Command line history in %s\n",logfile);
+    } else {
+      printf("Command line history: cannot write %s\n",logfile);
+    }
   }
 #endif
 
@@ -398,7 +418,7 @@ int main (int argc, char *argv[])  {
   gxend();
   
 #if READLINE == 1
-  if (wrhstflg) write_command_log(logfile);
+  if (histfile) write_command_log(histfile);
 #endif
   
   exit(0);
@@ -612,11 +632,15 @@ void write_command_log(char *logfile) {
    if ((thetime=time(NULL))!=0) {  
       ltime=localtime(&thetime);
       strftime(QuitLabel,59,"quit # (End of session: %d%h%Y, %T)",ltime);
-      remove_history(where_history());
       add_history(QuitLabel);
+      append_history(1,logfile);   /* ARPAL 2.2.5-30: the commands are already there */
    }
-   write_history(logfile);  
    return;
+}
+
+/* ARPAL 2.2.5-30: append the last command typed to the history file */
+void gahistapp (void) {
+  if (histfile) append_history(1,histfile);
 }
 #endif
 
@@ -632,7 +656,8 @@ void command_line_help (void) {
   printf("    -d name     Name of the graphics display package, given in 'gxdisplay' entry of UDPT\n");
   printf("    -E          Disables command line editing \n");
   printf("    -g WxH+X+Y  Sets size of graphics window \n");
-  printf("    -H fname    Enables command line logging to file 'fname' (default fname is $HOME/.grads.log) \n");
+  printf("    -H fname    Command line history in file 'fname' (default $HOME/.grads.log, always kept\n");
+  printf("                in interactive sessions since ARPAL 2.2.5-30) \n");
   printf("    -h name     Name of the graphics hardcopy printing package, given in 'gxprint' entry of UDPT\n");
   printf("    -l          Starts in landscape mode with real page size 11 x 8.5 \n");
   printf("    -p          Starts in portrait mode with real page size 8.5 x 11 \n");

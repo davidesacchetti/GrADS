@@ -1252,6 +1252,7 @@ gaint getvnm (struct gavar *, char *);
 gaint getenm (struct gaens *, char *);
 gaint dequal(gadouble, gadouble, gadouble);
 gaint nxrdln (char *, char *);
+extern void (*gahisthook)(void);
 
 /* Functions in GASRCP:
     gsfile: run a script file used in gauser.c */
