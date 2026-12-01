@@ -435,3 +435,40 @@ Seguito della 26: il composito "geocolour" disegnato come immagine RGB invece ch
 70. release 2.2.5-27
 
 - grads.spec, opengrads.spec: release 27 e voce nel changelog. ChangeLog, changelog_2.2.5.txt, riepilogo_modifiche.txt e readme_dvd.txt aggiornati.
+
+Aggiornamento del 1 dicembre: release 2.2.5-28
+
+Aiuto sugli errori dei comandi ("set gxout grb" diceva solo "Missing or invalid arguments for GXOUT option") e verifica dei comandi e della documentazione rispetto al codice.
+
+71. f9b1ac0, 390c603: sintassi negli errori e suggerimenti (src/gauser.c, gscrpt.c, grads.h)
+
+- Tabelle in gauser.c: kwusage[131] (sintassi delle opzioni di set, stesso indice di kwds), cmdusage (degli altri comandi, per "comando" o "comando sotto-comando"), setopts, cmdopts, qopts, drawopts (nomi per i suggerimenti). gasetusage/gacusage stampano "  Usage: ..." con le righe di continuazione allineate; gasuggest propone i nomi a distanza di edit minima (1, o 2 da 5 caratteri, con gli scambi di lettere vicine) e quelli che iniziano con la parola scritta, altrimenti per set elenca tutte le opzioni. gaunkcmd e' usata anche da gscrpt.c, perche' un comando sconosciuto viene prima provato come script.
+- Le sintassi sono ricavate dal codice di ogni comando (tre letture in parallelo di gaset, poi gacmd, gadraw, gaqury, gaexec, ...), non dalla documentazione.
+- set: kwrd di timelab, warn e stnprint sfasati di uno (100, 102, 101 invece di 99, 100, 101): l'errore nominava WARN, STAT, STNPRINT. Le etichette xlerr, xlerr2, rbberr, pterr, drerr (messaggi propri, alcuni senza a capo) vanno a err.
+- rc ignorati o 0: gacmd ignorava il valore di gadraw e gardrw; clear e disable non mettevano retcod; q con opzione sconosciuta, q shp/dbf/string senza argomenti tornavano 0.
+- draw circ con argomenti non numerici andava a errrc (sintassi di draw rec); draw mappoly: xdim!=0 && ydim!=1 invece di ||; draw title/xlab/ylab copiava in chars[250] senza limite; gaenab copiava 190 byte qualunque fosse la lunghezza del comando; galloc controllato dopo la scrittura del '\0' (draw button/dropmenu, redraw button, q dialog).
+- pdefwrite: senza nome apriva pdefname non inizializzato (il messaggio scattava solo con nomi di 256 caratteri), nome dal comando in minuscolo, file e memoria non liberati sugli errori di scrittura.
+- undefine copiava tutta la riga come nome; q sdfwrite stampava echunk come dimensione T; messaggi "ncwrite error" diventano "SDFWRITE error"; aiuto di q con refuso e voci mancanti (calendar, dbuff, gxconfig, ll2xy, udxt); gxnms ha 30 elementi.
+
+72. 8bd5d6e, 24d81fb: documentazione verificata sul codice (doc/)
+
+- Circa 65 pagine dei comandi confrontate con il codice e corrette, conservando le fine riga (CR, CRLF). Tra le altre: set vrange2 (asse Y degli scatter, era descritto come X), gxout shaded = shade2, spessori di default di annot (5) e xlopts/ylopts (4), cthick e line fino a 12 (13-256 con set lwid), opzioni mancanti (ccolor revrain, csmooth linear, grid thickness, rband mbN, black off, rbcols auto, xlabs off, vrange auto, sdfwrite -4de, xlpos/ylpos lati lunghi, tlsupp yr/mo, mproj ortho), draw line come polilinea, draw polyf chiuso automaticamente, numeri di button 0-255 e dropmenu 0-199, reset senza argomenti, sdfopen senza template, q ens/rgb/ctlinfo con numero di file, q lats inesistente.
+- gradcomdqfile.html era una copia di quella di q pos: riscritta. gradgxoutrgb.html: mercator non e' una proiezione di GrADS.
+
+73. ea24ebe: correzioni dei comandi segnalate nella verifica (src/gauser.c, doc)
+
+- set xlab/ylab/clab: il formato va a snprintf con un double; gafmtok ammette al piu' una conversione %[-+ #0][larghezza][.precisione][eEfFgG] e %%. La stringa precedente e' liberata solo se la nuova e' valida (prima, se galloc falliva, restava un puntatore liberato).
+- rc 1: set dignum fuori 0-8, cint <= 0, tlsupp/baropts/barbopts con parola sconosciuta (prima ignorata), valori opzionali non validi di set map/string/shpopts/fill (impostati quelli validi, poi errore).
+- set mpvals: esattamente 4 valori (gagx li usa solo con mpflg==4), letti in un array temporaneo. set mpdset e set imprun: nomi dal comando a maiuscole e minuscole (stessi offset della versione in minuscolo).
+- q cache/ctlinfo/ens/ens_*/vars/file/attr: numero di file < 1 rifiutato (il ciclo non girava e si usava il file 1).
+- gadef: sull'errore ripristina anche dmax[4] e vdim[4], come sul successo.
+- draw polyf con numero dispari di valori, draw line con un punto, button fuori 0-255 e dropmenu fuori 0-199 (ignorati dal display), draw shp con elementi fuori dal file: errori con la sintassi.
+- gxprint: border < 1.0 diventava il default (anche -e 0); ora < 0.0 (il valore iniziale e' -1). .jpeg riconosciuta; -b e -f misuravano strlen del resto della riga.
+- exec: ~ non chiuso faceva scorrere il puntatore oltre la fine; righe di piu' di 300 caratteri, ultima riga senza a capo (ciclo su '\n') e cout senza limite; ename da 50 a 256.
+- history: un'opzione sola (catena di else if); -r senza file chiamava read_history(NULL); fopen del file non controllata; history -100 con meno comandi leggeva prima della lista; "not repeated" stampava his_cmd[is-1].
+- set fill: buffer locale invece di galloc (perso sui goto err); set button stampa la riga Toggle; set ylpos stampava tt (0); set bargap: messaggio 0-100.
+- Provato: ogni caso corretto da' l'errore atteso con rc 1, i comandi validi rc 0, geocolour.gs 0,37 s, valgrind senza errori.
+
+74. release 2.2.5-28
+
+- grads.spec, opengrads.spec: release 28 e voce nel changelog. ChangeLog, changelog_2.2.5.txt, riepilogo_modifiche.txt e readme_dvd.txt aggiornati.

@@ -18,7 +18,7 @@
 #
 Name:           grads
 Version:        2.2.5
-Release:        27%{?dist}
+Release:        28%{?dist}
 Summary:        Tool for easy acces, manipulation, and visualization of data
 
 Group:          Applications/Engineering
@@ -191,6 +191,17 @@ cat udpt | sed -e 's|GRADSPREFIX|%{_prefix}|g' > $RPM_BUILD_ROOT%{_datadir}/%{na
 %endif
 
 %changelog
+* Tue Dec 01 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-28
+- command errors: the syntax of the command (Usage:) after a syntax error,
+  for all commands; "Did you mean" for unknown commands, set and q options
+  and draw objects
+- errors that returned 0 now return 1 (draw, redraw, clear, disable, q,
+  several set options); set timelab/warn/stnprint named another option
+- set xlab/ylab/clab: label format checked (a %s could crash GrADS)
+- fixes: define restores E on error, pdefwrite without file name, exec and
+  draw title buffer overruns, gxprint -e below 1 inch, set mpvals, mpdset
+  and imprun file names in mixed case, history options
+- doc: command pages checked against the code and corrected
 * Tue Dec 01 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-27
 - set gxout rgb: d r;g;b[;alpha] (values 0-255) draws an image with true
   colors, without the color table, on screen and with gxprint (Cairo)

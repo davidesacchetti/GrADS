@@ -37,6 +37,15 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
   con gli argomenti di set rgb (per salvarli e reimpostarli); gxqrgb,
   dichiarata dalla 2.2.1, implementata. set rgb rifiuta il colore 2048.
   (2.2.5-27)
+- Errori dei comandi: dopo un errore di sintassi la riga "Usage:" con la
+  sintassi del comando (tutti i comandi e le opzioni di set); per comandi,
+  opzioni di set e q e oggetti di draw sconosciuti "Did you mean: ...".
+  Errori che davano rc 0 ora danno 1; formato di set xlab/ylab/clab
+  controllato (%s faceva cadere GrADS); define fallito ripristina E;
+  correzioni a pdefwrite, exec, history, draw, gxprint -e, set mpvals,
+  mpdset/imprun con maiuscole. (2.2.5-28)
+- Documentazione dei comandi verificata sul codice e corretta (circa 65
+  pagine). (2.2.5-28)
 - screen save/show su pixmap del server X: con ssh -X lo screen show non
   manda piu' l'immagine in rete (skew continuo lento su mmm-dev). (2.2.5-13)
 - Double buffer (dbuff/swap): niente perdita di memoria a ogni swap
@@ -125,7 +134,7 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
   rpmbuild -ba opengrads.spec --define "__install_path /opt/grads" \
        --define "module_dir /usr/share/Modules/modulefiles"
   (opengrads.spec compila anche le estensioni ARPAL; grads.spec no)
-- Release in uso: 2.2.5-27.
+- Release in uso: 2.2.5-28.
 
 
 5. GRADSPY (repository separato /opt/other/gradspy)

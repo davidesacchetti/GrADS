@@ -237,6 +237,42 @@
       image that fits. The optional printing plug-in entry gxpopts has a
       new argument (half width of the frame line).
 
+    Updates and fixes (2026-12-01, release 2.2.5-28):
+    * Help on command errors: after a syntax error (missing or invalid
+      arguments) every command prints its syntax on a "Usage:" line (all
+      set options, draw, q, gxprint/printim, screen, clear, open, close,
+      define, undefine, modify, collect, display, exec, run, redraw,
+      disable, pdefwrite, sdfwrite, history). For an unknown command, set
+      option, q option or draw object the closest names are suggested
+      ("Did you mean: set gxout ?"); for an unknown set option with no
+      close name all the options are listed.
+    * Return codes: errors of draw, redraw, clear, disable, unknown q
+      options, q shp/dbf/string without arguments, set dignum, cint,
+      tlsupp, baropts, barbopts and invalid values of set map, string,
+      shpopts, fill returned 0; now 1.
+    * Messages: set timelab, warn and stnprint named another option; draw
+      circ printed the syntax of draw rec; q sdfwrite printed echunk for
+      tchunk; set button and set ylpos printed wrong values.
+    * set xlab/ylab/clab: the label format is checked (one %e, %f or %g at
+      most, %% allowed): a %s could crash GrADS.
+    * Fixes: a failed define left the E dimension fixed; pdefwrite without
+      a file name opened an uninitialized name (and lower cased the name);
+      buffer overruns in draw title/xlab/ylab, enable and exec (unclosed ~,
+      long lines); NULL checks after galloc in draw button/dropmenu, redraw
+      and q dialog; draw mappoly checked X and Y varying with && instead of
+      ||; gxprint -e below 1 inch was replaced by the default, .jpeg not
+      recognized, -b/-f ignored with long lines; set mpvals needs exactly 4
+      values; set mpdset and set imprun keep upper case in file names;
+      q file/vars/... refuse file numbers below 1; draw polyf with an odd
+      number of values, draw line with one point, button/menu numbers and
+      draw shp elements out of range are errors; undefine takes one word;
+      history accepts several options, -r needs a file name; set fill did
+      not free its buffer on errors.
+    * Documentation: the pages of the commands (set, draw, q, gxprint,
+      open, ...) checked against the code and corrected (about 65 pages,
+      e.g. set vrange2, gxout shaded, defaults of annot and xlopts, missing
+      options); q file page rewritten (it was a copy of q pos).
+
     Updates and fixes (2026-12-01, release 2.2.5-27):
     * set gxout rgb: 'd r;g;b' or 'd r;g;b;alpha' (values 0-255) draws the
       grids as one image with true colors, without the color table (set
