@@ -275,6 +275,8 @@ gaint gxload(char *gxdopt, char *gxpopt) {
   /* optional entry: gxprint -crop and webp (printing plug-ins without it: NULL) */
   psubs.gxpopts  = dlsym(phandle,"gxpopts");
   if (dlerror()!=NULL) psubs.gxpopts = NULL;
+  psubs.gxprgb   = dlsym(phandle,"gxprgb");
+  if (dlerror()!=NULL) psubs.gxprgb = NULL;
   
   /* get pointers to the display (hardware) subroutines, some are needed even in batch mode */
   dsubs.gxdcfg   = dlsym(dhandle,"gxdcfg");
@@ -368,6 +370,8 @@ gaint gxload(char *gxdopt, char *gxpopt) {
   if (dlerror()!=NULL) dsubs.gxdcurs = NULL;
   dsubs.gxdhold = dlsym(dhandle,"gxdhold"); 
   if (dlerror()!=NULL) dsubs.gxdhold = NULL;
+  dsubs.gxdrgb = dlsym(dhandle,"gxdrgb"); 
+  if (dlerror()!=NULL) dsubs.gxdrgb = NULL;
   return(0);
 }
 
@@ -1005,6 +1009,32 @@ gadouble x;
   if (intflg) {
     dsubs.gxdrec (xlo, xhi, ylo, yhi);
   }
+}
+
+/* ARPAL 2.2.5-27: draw an RGB image of w x h pixels (gxout rgb).  px holds
+   the pixels row by row from the top, as cairo ARGB32 (premultiplied alpha,
+   native byte order); gxrgbimg takes it over and frees it.  The outer corner
+   of the first pixel is at (x0,y0) on the page; (ax,ay) is the step from a
+   column to the next one, (bx,by) from a row to the next one, so the image
+   can be any parallelogram.  It is clipped to the current clip area by the
+   plug-in; plug-ins without the RGB image entry (X11, GD) skip it. */
+
+void gxrgbimg (gaint w, gaint h, unsigned int *px, gadouble x0, gadouble y0,
+               gadouble ax, gadouble ay, gadouble bx, gadouble by) {
+gadouble vx0,vy0,vx1,vy1,vx2,vy2;
+  gxvcon (x0,y0,&vx0,&vy0);
+  gxvcon (x0+ax,y0+ay,&vx1,&vy1);
+  gxvcon (x0+bx,y0+by,&vx2,&vy2);
+  vx1 -= vx0; vy1 -= vy0;
+  vx2 -= vx0; vy2 -= vy0;
+  if (intflg && dsubs.gxdrgb) dsubs.gxdrgb (w,h,px,vx0,vy0,vx1,vy1,vx2,vy2);
+  if (!houtimg (w,h,px,vx0,vy0,vx1,vy1,vx2,vy2)) free (px);
+}
+
+/* query whether the plug-ins draw RGB images: bit 0 display, bit 1 printing */
+
+gaint gxqimg (void) {
+  return ((dsubs.gxdrgb!=NULL) + 2*(psubs.gxprgb!=NULL));
 }
 
 /* Define fill pattern for rectangles and polygons. */

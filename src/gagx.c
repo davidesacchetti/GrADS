@@ -180,6 +180,7 @@ gaint proj;
 	  else if (pcm->gout2b == 4 ) gavect (pcm,0);
 	  else if (pcm->gout2b == 5 ) gascat (pcm);
 	  else if (pcm->gout2b == 8 ) gastrm (pcm);
+	  else if (pcm->gout2b == 10) gargb (pcm);        /* rgb (ARPAL 2.2.5-27) */
 	  else gavect (pcm,1);
 	}
       }
@@ -3098,6 +3099,136 @@ char *umask, *vmask, *cmask=NULL;
 }
 
 /* Do 2-D vector plot */
+
+/* ARPAL 2.2.5-27: gxout rgb.  Draws d r;g;b[;alpha] (values 0-255) as an
+   image with the true colors, without using the color table.  Undefined
+   values (and values out of 0-255, clamped) are transparent where any of
+   the grids is undefined.  The grid must be a rectangle (or parallelogram)
+   on the page, with linear scaling: mproj latlon or scaled and a linear
+   grid, or any x-y plot with linear axes. */
+
+void gargb (struct gacmn *pcm) {
+struct gagrid *pgr[4];
+gadouble x00,y00,x,y,ax,ay,bx,by,px,py,tol,v,c[4];
+gaint i,j,k,n,is,js,ok;
+unsigned int *img,*p;
+size_t off;
+
+  n = pcm->numgrd;
+  if (n<3 || n>4) {
+    gaprnt (0,"Error plotting rgb image:  3 or 4 grids needed: d r;g;b[;alpha]\n");
+    return;
+  }
+  for (k=0; k<n; k++) {
+    if (pcm->type[k]!=1) {
+      gaprnt (0,"Error plotting rgb image:  station data not supported\n");
+      return;
+    }
+    pgr[k] = pcm->result[k].pgr;
+  }
+  for (k=1; k<n; k++) {
+    if (pgr[k]->idim!=pgr[0]->idim || pgr[k]->jdim!=pgr[0]->jdim ||
+        gagchk(pgr[k],pgr[0],pgr[0]->idim) || gagchk(pgr[k],pgr[0],pgr[0]->jdim)) {
+      gaprnt (0,"Error plotting rgb image:  the grids have different scaling\n");
+      return;
+    }
+  }
+  if (gxqimg()==0) {
+    gaprnt (0,"Error plotting rgb image:  not supported by the graphics plug-ins\n");
+    return;
+  }
+  if ( (pcm->rotate && (pgr[0]->idim!=2 || pgr[0]->jdim!=3)) ||
+      (!pcm->rotate && pgr[0]->idim==2 && pgr[0]->jdim==3)) {
+    for (k=0; k<n; k++) pgr[k] = gaflip(pgr[k],pcm);
+  }
+  is = pgr[0]->isiz;
+  js = pgr[0]->jsiz;
+  if (is<2 || js<2) {
+    gaprnt (0,"Error plotting rgb image:  at least 2x2 grid points needed\n");
+    return;
+  }
+
+  gxstyl (1);
+  gxwide (1);
+  gas2d (pcm, pgr[0], 0);   /* scaling, no map yet */
+  idiv = 1.0; jdiv = 1.0;
+
+  /* the image is a parallelogram on the page: page position of the grid
+     point (i,j) = P(1,1) + (i-1)*a + (j-1)*b, checked along the edges */
+  gxconv (1.0,1.0,&x00,&y00,3);
+  gxconv ((gadouble)is,1.0,&x,&y,3);
+  ax = (x-x00)/(gadouble)(is-1);  ay = (y-y00)/(gadouble)(is-1);
+  gxconv (1.0,(gadouble)js,&x,&y,3);
+  bx = (x-x00)/(gadouble)(js-1);  by = (y-y00)/(gadouble)(js-1);
+  tol = 0.25*hypot(ax,ay);
+  if (0.25*hypot(bx,by)<tol) tol = 0.25*hypot(bx,by);
+  if (tol<1e-4) tol = 1e-4;
+  ok = 1;
+  for (i=1; i<=is && ok; i++) {
+    for (k=0; k<2; k++) {
+      j = k ? js : 1;
+      gxconv ((gadouble)i,(gadouble)j,&x,&y,3);
+      px = x00 + (i-1)*ax + (j-1)*bx;  py = y00 + (i-1)*ay + (j-1)*by;
+      if (hypot(x-px,y-py)>tol) ok = 0;
+    }
+  }
+  for (j=1; j<=js && ok; j++) {
+    for (k=0; k<2; k++) {
+      i = k ? is : 1;
+      gxconv ((gadouble)i,(gadouble)j,&x,&y,3);
+      px = x00 + (i-1)*ax + (j-1)*bx;  py = y00 + (i-1)*ay + (j-1)*by;
+      if (hypot(x-px,y-py)>tol) ok = 0;
+    }
+  }
+  if (!ok) {
+    gaprnt (0,"Error plotting rgb image:  the grid is not a rectangle on the page\n");
+    gaprnt (0,"   use set mproj latlon or scaled, with a linear grid\n");
+    return;
+  }
+
+  img = (unsigned int *)malloc(sizeof(unsigned int)*(size_t)is*(size_t)js);
+  if (img==NULL) {
+    gaprnt (0,"Memory allocation error in rgb image\n");
+    return;
+  }
+  /* cairo ARGB32: premultiplied, native byte order; row 0 is j=1 */
+  p = img;
+  for (j=0; j<js; j++) {
+    for (i=0; i<is; i++) {
+      off = (size_t)j*is + i;
+      c[3] = 255.0;
+      ok = 1;
+      for (k=0; k<n; k++) {
+        if (*(pgr[k]->umask+off)==0) { ok = 0; break; }
+        v = *(pgr[k]->grid+off);
+        if (v<0.0) v = 0.0;
+        if (v>255.0) v = 255.0;
+        c[k] = v;
+      }
+      if (!ok || c[3]<0.5) *p = 0;
+      else {
+        v = c[3]/255.0;
+        *p = ((unsigned int)(c[3]+0.5)<<24) |
+             ((unsigned int)(c[0]*v+0.5)<<16) |
+             ((unsigned int)(c[1]*v+0.5)<<8)  |
+              (unsigned int)(c[2]*v+0.5);
+      }
+      p++;
+    }
+  }
+
+  gxclip (pcm->xsiz1, pcm->xsiz2, pcm->ysiz1, pcm->ysiz2);
+  gxrgbimg (is, js, img, x00-0.5*(ax+bx), y00-0.5*(ay+by), ax, ay, bx, by);
+  if (pgr[0]->idim==0 && pgr[0]->jdim==1) gawmap (pcm, 0);
+  gxclip (0.0, pcm->xsiz, 0.0, pcm->ysiz);
+  gxcolr (pcm->anncol);
+  gxwide (4);
+  if (pcm->pass==0 && pcm->grdsflg) gxchpl("GrADS/COLA",10,0.05,0.05,0.1,0.09,0.0);
+  if (pcm->pass==0 && pcm->timelabflg) gatmlb(pcm);
+  gaaxpl(pcm,pgr[0]->idim,pgr[0]->jdim);
+  gafram (pcm);
+  gagsav (29,pcm,pgr[0]);
+}
 
 void gavect (struct gacmn *pcm, gaint brbflg) {
 struct gagrid *pgru, *pgrv, *pgrc=NULL;

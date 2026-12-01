@@ -1,0 +1,84 @@
+<!--ARPAL addition to the GrADS 2.2.5 documentation.-->
+
+<html>
+<head>
+<title>GrADS Command: set gxout rgb</title>
+<link href="GrADS.css" rel="stylesheet" type="text/css">
+<style type="text/css">
+.red {
+	color: #900;
+}
+</style>
+</head>
+<body text="#000000" bgcolor="e0f0ff">
+
+<h2><b>set gxout rgb</b></h2>
+<p>
+<code>set gxout rgb</code><br>
+<code>display <i>red</i> ; <i>green</i> ; <i>blue</i></code><br>
+<code>display <i>red</i> ; <i>green</i> ; <i>blue</i> ; <i>alpha</i></code>
+<p>
+Draws three or four grids as an image with true colors
+(<span class="red">GrADS 2.2.5-27</span>): each grid point gets the color with
+the red, green and blue values of the three grids (0-255), with the opacity
+of the fourth one if given (0 transparent, 255 opaque). The colors are not
+taken from the color table: <a href="gradcomdsetrgb.html">set rgb</a> settings
+are neither used nor changed.
+
+<p>
+This is the way to show an RGB composite, such as a satellite image read
+from a GeoTIFF with <a href="gradutiltif2ctl.html">tif2ctl</a> (variables
+<code>r</code>, <code>g</code>, <code>b</code>, <code>a</code>). The whole
+grid is drawn as one image, so it is much faster than
+<a href="gradcomdsetgxout.html">grfill</a> with a palette, also with millions
+of grid points.
+
+<h3>Usage Notes</h3>
+<ol>
+<li>Values below 0 or above 255 are taken as 0 or 255. Scale the expressions
+if the data have another range, e.g. reflectances 0-1:
+<code>d r*255;g*255;b*255</code>.
+
+<p>
+<li>Where any of the grids is undefined the image is transparent, so the
+background or what was drawn before shows through. Use
+<a href="gradfuncmaskout.html">maskout</a> to leave parts of the image
+transparent.
+
+<p>
+<li>The grid must be a rectangle on the page with linear axes: map projection
+<a href="gradcomdsetmproj.html">latlon</a> or <code>scaled</code> with a
+linear grid, or any x-y plot with linear axes. Otherwise (e.g.
+<code>nps</code>, <code>robinson</code>, <code>mercator</code>, non uniform <code>levels</code>) the
+display fails with an error message.
+
+<p>
+<li>A grid point larger than a pixel of the output is drawn as a box with its
+color, as <code>grfill</code> does; when the grid points are smaller than the
+pixels, their colors are averaged.
+
+<p>
+<li>The image is drawn on screen and by <a href="gradcomdgxprint.html">gxprint</a>
+in all formats (png, pdf, svg, ps, eps) with the Cairo plug-ins. The X11 and GD
+plug-ins do not support it: the image is skipped.
+
+<p>
+<li>The map is drawn on top of the image, as for <code>grfill</code>.
+</ol>
+
+<h3>Examples</h3>
+<pre>
+open 202611271420_geocolour.ctl
+set mproj scaled
+set gxout rgb
+d r;g;b;a
+gxprint geocolour.png x1500 y1159 white
+</pre>
+A grey image from one field, with the sea transparent:
+<pre>
+set gxout rgb
+d maskout(ir,lsm-0.5);ir;ir
+</pre>
+
+</body>
+</html>

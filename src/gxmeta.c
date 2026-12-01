@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <string.h>
 #include "gatypes.h"
 #include "gx.h"
 
@@ -31,8 +32,18 @@ void *galloc(size_t,char *);
 
 /* Don't use gafloat or gaint for meta buffer stuffing.  */
 
+/* ARPAL 2.2.5-27: RGB images (gxout rgb).  The pixels are too many for the
+   buffer: they are kept in a list on the anchor of the buffer chain, freed
+   with it, and the buffer holds only the pointer (command -27). */
+
+struct gximg {
+  struct gximg *next;
+  unsigned int *px;
+};
+
 struct gxmbuf {
   struct gxmbuf *fpmbuf;         /* Forward pointer */
+  struct gximg *imgs;            /* RGB images of the chain (anchor only) */
   float *buff;                   /* Buffer area */
   gaint len;                     /* Length of Buffer area */
   gaint used;                    /* Amount of buffer used */
@@ -309,6 +320,52 @@ signed char *ch;
   mbuflast->used++;
   *(mbuflast->buff+mbuflast->used) = (float)r;
   mbuflast->used++;
+}
+
+/* ARPAL 2.2.5-27: add an RGB image (see gxrgbimg) to the metafile buffer:
+   command -27, origin, column and row steps (6 floats), width and height
+   (2 ints) and the pointer to the pixels (2 slots).  The pixels are kept
+   until the buffer is released: returns 1 if so, 0 if not buffered (the
+   caller then frees them). */
+
+gaint houtimg (gaint w, gaint h, unsigned int *px, gadouble x0, gadouble y0,
+               gadouble ax, gadouble ay, gadouble bx, gadouble by) {
+gaint rc;
+signed char *ch;
+int *iii;
+struct gximg *pimg;
+  if (mbuferror || mbufanch==NULL) return 0;
+  if (sizeof(unsigned int *) > 2*sizeof(float)) return 0;
+  pimg = (struct gximg *)malloc(sizeof(struct gximg));
+  if (pimg==NULL) return 0;
+  if (mbuflast->len - mbuflast->used <12) {
+    rc = mbufget();
+    if (rc) {
+      free (pimg);
+      gxmbuferr();
+      return 0;
+    }
+  }
+  pimg->px = px;
+  pimg->next = mbufanch->imgs;
+  mbufanch->imgs = pimg;
+  ch = (signed char *)(mbuflast->buff+mbuflast->used);
+  *ch = (signed char)99;
+  *(ch+1) = (signed char)(-27);
+  mbuflast->used++;
+  *(mbuflast->buff+mbuflast->used++) = (float)x0;
+  *(mbuflast->buff+mbuflast->used++) = (float)y0;
+  *(mbuflast->buff+mbuflast->used++) = (float)ax;
+  *(mbuflast->buff+mbuflast->used++) = (float)ay;
+  *(mbuflast->buff+mbuflast->used++) = (float)bx;
+  *(mbuflast->buff+mbuflast->used++) = (float)by;
+  iii = (int *)(mbuflast->buff+mbuflast->used++);
+  *iii = (int)w;
+  iii = (int *)(mbuflast->buff+mbuflast->used++);
+  *iii = (int)h;
+  memcpy (mbuflast->buff+mbuflast->used, &px, sizeof(unsigned int *));
+  mbuflast->used += 2;
+  return 1;
 }
 
 /* Add a single character to the metafile buffer, along with the font number (less
@@ -725,6 +782,25 @@ char ccc,*uch;
         ppp += 2;
       }
 
+      /* -27 is an RGB image (ARPAL 2.2.5-27): 6 floats, 2 ints, a pointer.
+         Skipped by plug-ins without the RGB image entry. */
+
+      else if (cmd==-27){
+        unsigned int *px;
+        buff = pmbuf->buff + ppp;
+        iii = (int *)(pmbuf->buff + ppp + 6);
+        op1 = (gaint)(*iii);
+        iii = (int *)(pmbuf->buff + ppp + 7);
+        op2 = (gaint)(*iii);
+        memcpy (&px, pmbuf->buff + ppp + 8, sizeof(unsigned int *));
+	if (pflg) {
+	  if (psubs->gxprgb) psubs->gxprgb(op1,op2,px,*buff,*(buff+1),*(buff+2),*(buff+3),*(buff+4),*(buff+5));
+	} else {
+	  if (dsubs->gxdrgb) dsubs->gxdrgb(op1,op2,px,*buff,*(buff+1),*(buff+2),*(buff+3),*(buff+4),*(buff+5));
+	}
+        ppp += 10;
+      }
+
       /* Any other command would be invalid */
 
       else {
@@ -757,6 +833,7 @@ struct gxmbuf *pmbuf;
     pmbuf->used = 0;                   /* initialize the buffer as unused */
     pmbuf->fpmbuf = NULL;              /* terminate the chain */
     pmbuf->lastscr = 0;                /* no 'screen show' yet */
+    pmbuf->imgs = NULL;                /* no RGB images */
   }
   else {
     if (mbuflast->fpmbuf==NULL) {      /* no more buffers in the chain */
@@ -770,6 +847,7 @@ struct gxmbuf *pmbuf;
       pmbuf->used = 0;                 /* initialize the buffer as unused */
       pmbuf->fpmbuf = NULL;            /* terminate the chain */
       pmbuf->lastscr = 0;
+      pmbuf->imgs = NULL;
     }
     else {                             /* we'll just re-use what's already been chained up */
       pmbuf = mbuflast->fpmbuf;        /* get the next buffer in the chain */
@@ -787,8 +865,19 @@ struct gxmbuf *pmbuf;
 
 void mbufrel (gaint flag) {
 struct gxmbuf *pmbuf,*pmbuf2;
+struct gximg *pimg,*pimg2;
 gaint i;
 
+  if (mbufanch) {                  /* RGB images of the chain */
+    pimg = mbufanch->imgs;
+    while (pimg) {
+      pimg2 = pimg->next;
+      free (pimg->px);
+      free (pimg);
+      pimg = pimg2;
+    }
+    mbufanch->imgs = NULL;
+  }
   i = flag;
   pmbuf = mbufanch;                /* point at the anchor */
   while (pmbuf) {

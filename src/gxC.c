@@ -910,6 +910,52 @@ gadouble di1,di2,dj1,dj2;
   }
 }
 
+/* ARPAL 2.2.5-27: draw an RGB image (gxout rgb), see gxrgbimg in gxsubs.c.
+   The image is mapped with an affine transformation from its pixels to the
+   device and clipped to the clip area.  Pixels larger than a device pixel
+   are drawn as cells (nearest), smaller ones are averaged (good filter). */
+
+void gxCrgb (gaint w, gaint h, unsigned int *px, gadouble x0, gadouble y0,
+             gadouble ax, gadouble ay, gadouble bx, gadouble by) {
+cairo_surface_t *img;
+cairo_pattern_t *pat;
+cairo_matrix_t m;
+gadouble dx0,dy0,dx1,dy1,dx2,dy2,ca,cb,cx,cy,cw,ch;
+
+  if (w<1 || h<1 || px==NULL) return;
+  if (drawing) cairo_stroke(cr);
+  drawing = 0;
+  if (maskflag) gxCflush(1);
+  gxCxycnv (x0,y0,&dx0,&dy0);
+  gxCxycnv (x0+ax,y0+ay,&dx1,&dy1);      /* one column */
+  gxCxycnv (x0+bx,y0+by,&dx2,&dy2);      /* one row */
+  cairo_matrix_init (&m, dx1-dx0, dy1-dy0, dx2-dx0, dy2-dy0, dx0, dy0);
+  img = cairo_image_surface_create_for_data ((unsigned char *)px, CAIRO_FORMAT_ARGB32, w, h, w*4);
+  if (cairo_surface_status(img)!=CAIRO_STATUS_SUCCESS) {
+    cairo_surface_destroy (img);
+    return;
+  }
+  cairo_save (cr);
+  cx = clx; cw = clw; cy = cly; ch = clh;
+  if (cw<0) { cx += cw; cw = -cw; }
+  if (ch<0) { cy += ch; ch = -ch; }
+  cairo_rectangle (cr, cx, cy, cw, ch);
+  cairo_clip (cr);
+  cairo_transform (cr, &m);
+  cairo_set_source_surface (cr, img, 0.0, 0.0);
+  pat = cairo_get_source (cr);
+  ca = hypot(dx1-dx0,dy1-dy0);
+  cb = hypot(dx2-dx0,dy2-dy0);
+  if (ca>=1.0 && cb>=1.0) cairo_pattern_set_filter (pat, CAIRO_FILTER_NEAREST);
+  else cairo_pattern_set_filter (pat, CAIRO_FILTER_GOOD);
+  cairo_pattern_set_extend (pat, CAIRO_EXTEND_PAD);
+  cairo_rectangle (cr, 0.0, 0.0, (gadouble)w, (gadouble)h);
+  cairo_set_antialias (cr, CAIRO_ANTIALIAS_NONE);
+  cairo_fill (cr);
+  cairo_restore (cr);
+  cairo_surface_destroy (img);
+}
+
 /* Draw an open or filled circle */
 
 void gxCcirc (gadouble x, gadouble y, gadouble r, gaint flg) {

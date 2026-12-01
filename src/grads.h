@@ -1070,6 +1070,7 @@ gaint gacntr (struct gacmn *, gaint, gaint);
 void gastrm (struct gacmn *);
 void gashad (struct gacmn *);
 void gavect (struct gacmn *, gaint);
+void gargb (struct gacmn *);
 void gascat (struct gacmn *);
 void gafgrd (struct gacmn *);
 void gagtif (struct gacmn *, gaint);

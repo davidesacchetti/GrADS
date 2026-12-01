@@ -2903,10 +2903,10 @@ retrn:
 
 /* Handle query command */
 
-char *gxnms[29] = {"Clear","Contour","Shaded","Vector","Grid","Fgrid",
+char *gxnms[30] = {"Clear","Contour","Shaded","Vector","Grid","Fgrid",
 		   "Line","Scatter","Bar","Stream","Value","Model","Wxsym","Line",
 		   "StnMark","Barb","GrFill","LineFill","","","Fwrite","Findstn","Stat",
-                   "GeoTIFF", "KML", "Shapefile","ImageMap","Shaded2","Shaded2b"};
+                   "GeoTIFF", "KML", "Shapefile","ImageMap","Shaded2","Shaded2b","Rgb"};
 /* messages for query gxout */
 static char *gxout0D[3]   = {"Display", "Stat", "Print"};
 static char *gxout1D[5]   = {"0", "Line", "Bar", "Errbar", "Linefill"};
@@ -2914,7 +2914,7 @@ static char *gxout1Da[3]  = {"0", "Vector", "Barb"};
 static char *gxout2Da[20] = {"0", "Contour", "Shaded","Grid", "4", "5", "Fgrid",
 			     "Fwrite", "8", "9", "Grfill", "Pgrid", "GeoTIFF", "KML",
 			     "ImageMap","Shapefile","16","17","18","19"};
-static char *gxout2Db[10] = {"0", "1", "2", "Grid", "Vector", "Scatter", "6", "7", "Stream", "Barb"};
+static char *gxout2Db[11] = {"0", "1", "2", "Grid", "Vector", "Scatter", "6", "7", "Stream", "Barb", "Rgb"};
 static char *gxoutStn[10]  = {"0", "Value", "Barb", "Findstn", "Model", 
 			      "Wxsym", "6", "Stnmark", "Stnwrite", "Shapefile"};
 
@@ -6492,6 +6492,7 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     else if (cmpwrd("fgrid",cmd))    pcm->gout2a = 6;
     else if (cmpwrd("fwrite",cmd))   pcm->gout2a = 7;
     else if (cmpwrd("stream",cmd))   pcm->gout2b = 8;
+    else if (cmpwrd("rgb",cmd))      pcm->gout2b = 10;    /* ARPAL 2.2.5-27 */
     else if (cmpwrd("grfill",cmd))   pcm->gout2a = 10;
     else if (cmpwrd("geotiff",cmd)) {
 #if GEOTIFF==1

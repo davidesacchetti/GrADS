@@ -98,6 +98,10 @@ void gxpacol (gaint col) {  /* new color definition */
 void gxpwid (gaint wid) {  /* new line thickness */
   gxCwid (wid);
 }
+void gxprgb (gaint w, gaint h, unsigned int *px, gadouble x0, gadouble y0,
+             gadouble ax, gadouble ay, gadouble bx, gadouble by) {  /* RGB image (ARPAL 2.2.5-27) */
+  gxCrgb (w,h,px,x0,y0,ax,ay,bx,by);
+}
 void gxprec (gadouble x1, gadouble x2, gadouble y1, gadouble y2) {  /* filled rectangle */ 
   gxCrec (x1,x2,y1,y2);
 }

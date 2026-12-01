@@ -200,6 +200,8 @@ struct gxpsubs {
      2.2.5-25) and webp quality (-1 lossless, 0-100 lossy). NULL if the
      plug-in lacks it. */
   gaint (*gxpopts) (gadouble,gadouble,gadouble,gadouble,gadouble,gaint);
+  /* optional (ARPAL 2.2.5-27): RGB image, see gxrgbimg. NULL if the plug-in lacks it */
+  void (*gxprgb) (gaint,gaint,unsigned int*,gadouble,gadouble,gadouble,gadouble,gadouble,gadouble);
 };
 
 /* Structure that contains the function pointers to the display subroutines */
@@ -249,6 +251,8 @@ struct gxdsubs {
   void  (*gxdtitle) (char*);     /* window title (ARPAL 2.2.5-17) */
   void  (*gxdcurs) (gaint);      /* mouse pointer, 0 default 1 crosshair (ARPAL 2.2.5-20) */
   void  (*gxdhold) (gaint);      /* set dbuff hold/release (ARPAL 2.2.5-20) */
+  void  (*gxdrgb) (gaint,gaint,unsigned int*,gadouble,gadouble,gadouble,gadouble,gadouble,gadouble);
+                                 /* RGB image, see gxrgbimg (ARPAL 2.2.5-27) */
 };
 
 /* Function prototypes for GX library routines  */
@@ -439,6 +443,9 @@ void hout1c (gaint , gaint);
 void gxdbinit (void);
 void gxdbqfont (gaint, struct gxdbquery *);
 void gxdbqcol (gaint, struct gxdbquery *);
+void gxrgbimg (gaint, gaint, unsigned int *, gadouble, gadouble, gadouble, gadouble, gadouble, gadouble);
+gaint gxqimg (void);
+gaint houtimg (gaint, gaint, unsigned int *, gadouble, gadouble, gadouble, gadouble, gadouble, gadouble);
 gaint gxdbqset (gaint);
 void gxdbqwid (gaint, struct gxdbquery *);
 void gxdbsetwid (gaint, gadouble);

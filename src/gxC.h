@@ -24,6 +24,7 @@ gxCpattc    -- Create a tile pattern
 gxcpattrset -- Reset a pattern
 gxCqchl     -- Get the width of a character
 gxCrec      -- Draw a filled rectangle
+gxCrgb      -- Draw an RGB image (ARPAL 2.2.5-27)
 gxCrsiz     -- Resize the interactive surface
 gxCselfont  -- Set the font 
 gxCsfc      -- Make a surface active for drawing 
@@ -60,6 +61,7 @@ void gxCpop (void);
 void gxCpush (void);
 gadouble gxCqchl (char, gaint, gadouble);
 void gxCrec (gadouble, gadouble, gadouble, gadouble);
+void gxCrgb (gaint, gaint, unsigned int *, gadouble, gadouble, gadouble, gadouble, gadouble, gadouble);
 void gxCcirc (gadouble, gadouble, gadouble, gaint);
 void gxCrsiz (gaint, gaint);
 void gxCselfont (gaint);

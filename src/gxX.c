@@ -2230,6 +2230,12 @@ void gxdrec (gadouble x1, gadouble x2, gadouble y1, gadouble y2) {   /* draw a f
   if (QLength(display)&&rstate) gxdeve(0);
 }
  
+void gxdrgb (gaint w, gaint h, unsigned int *px, gadouble x0, gadouble y0,
+             gadouble ax, gadouble ay, gadouble bx, gadouble by) {   /* RGB image (ARPAL 2.2.5-27) */
+  gxCrgb(w,h,px,x0,y0,ax,ay,bx,by);
+  if (QLength(display)&&rstate) gxdeve(0);
+}
+
 void gxdcirc (gadouble x, gadouble y, gadouble r, gaint flg) {
   gxCcirc(x,y,r,flg);
   if (QLength(display)&&rstate) gxdeve(0);
