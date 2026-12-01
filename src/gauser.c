@@ -739,6 +739,11 @@ FILE *pdefid=NULL;
   }
 
   else if (cmpwrd("screen",cmd)) {
+    if (pcm->batflg) {   /* ARPAL 2.2.5-29: message from the plug-in, but rc 0 */
+      gaprnt (0,"Screen Error: the screen command does not work in batch mode\n");
+      retcod = 1;
+      goto retrn;
+    }
     if ((cmd=nxtwrd(cmd)) == NULL) {
       gaprnt (0,"Screen Error: Missing keyword\n");
       gacusage ("screen");
