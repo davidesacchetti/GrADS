@@ -261,6 +261,22 @@
     * gagmap.c (Daniele Carnevale): gbit() declared only with GRIB2, so
       the build without GRIB2 no longer stops on g2int.
 
+    Updates (2026-12-03, release 2.2.5-31):
+    * set wfont family [bold|normal [normal|italic|oblique]] and set wfont
+      default: font of the widgets (buttons, drop menus, dialog boxes) of
+      the Cairo display, a fontconfig family with its case (for example
+      Liberation Sans). Without a slant each widget keeps its own. With
+      the X11 display, in batch mode and with display plug-ins without the
+      new optional entry gxdwfont a message is printed and there is no
+      error, so scripts may use it on any display.
+    * Land polygons: shapefiles/terraferma/{lres,mres,hres}_world, made by
+      arpal/tools/mpd2shp.py from the coasts and lakes of the map files,
+      with the same vertices as draw map; lakes and closed seas (Caspian
+      Sea) are left out. With set shpopts and draw shp the land can be
+      filled under a field (e.g. light grey where a precipitation field
+      is empty).
+    * tif2ctl -h: examples, with the names of the variables (-n).
+
     Updates and fixes (2026-12-01, release 2.2.5-29):
     * tif2ctl: new option -n with the names of the variables, one for each
       band, separated by commas, optionally with a description

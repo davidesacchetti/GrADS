@@ -523,3 +523,23 @@ Comprende quattro patch di Daniele Carnevale (fatte sulla 2.2.5-23 per il server
 83. release 2.2.5-30
 
 - grads.spec, opengrads.spec: release 30 e voce nel changelog. ChangeLog, changelog_2.2.5.txt, riepilogo_modifiche.txt e readme_dvd.txt aggiornati.
+
+Aggiornamento del 3 dicembre: release 2.2.5-31
+
+84. 626adde: tif2ctl, esempi nell'aiuto (-h) con i nomi delle variabili (-n)
+
+85. d8c524f: set wfont (src/gauser.c, gxsubs.c, gx.h, gxX.c, doc)
+
+- Il font di pulsanti, dropmenu e dialoghi del display Cairo era "Sans" grassetto fisso nel codice (tre punti di gxX.c). Ora: set wfont famiglia [bold|normal [normal|italic|oblique]] e set wfont default. La famiglia e' un nome di fontconfig con le sue maiuscole e puo' avere spazi (Liberation Sans); senza stile ogni widget tiene il suo (pulsanti diritti, dropmenu e prompt dei dialoghi obliqui).
+- Nuova voce facoltativa del plug-in di display gxdwfont (dlsym, NULL se manca, come gxdtitle/gxdhold): con X11, in batch e con plug-in che non ce l'hanno un messaggio "SET WFONT: not supported by this graphics display (Cairo only)" e rc 0, cosi' gli script la possono usare senza guardare il display. Sintassi nella tabella di set (kwrd 131) e tra le parole di set per "Did you mean".
+- Provato con Cairo (pulsanti e dropmenu in Liberation Sans, le varie forme del comando, set wfont senza argomenti -> errore di sintassi), con X11 e in batch (messaggio, rc 0), e con gridview9 (menu in Liberation Sans).
+
+86. 89a2bb1: terraferma come shapefile (arpal/tools/mpd2shp.py, arpal/shape/terraferma)
+
+- mpd2shp.py legge un file mappa (record di tipo 1 da al piu' 255 punti) e ricuce coste (livello 0) e laghi (livello 2) in anelli chiusi con gli stessi vertici: le catene attraversano 0/360 e 180 (con piccoli scarti sul meridiano di taglio), l'Antartide si chiude dal polo. Gli anelli contenuti in un numero dispari di altri (laghi, Caspio) sono buchi della terraferma che li contiene, cuciti all'anello esterno con un ponte corto andata e ritorno (draw shp riempie le parti una per una e non conosce i buchi; i buchi hanno verso opposto, quindi vanno sia con even-odd sia con nonzero).
+- lres_world: 123 terre emerse, 2 buchi; mres_world: 1459 e 426; hres_world: 7415 e 1368 (632629 punti, 10 s). arpal/shape e' installato in shapefiles/, quindi draw shp shapefiles/terraferma/mres_world trova il file da $GADDIR. arpal/tools non e' nelle SUBDIRS di arpal/GNUmakefile: lo script non si installa.
+- Uso in gridview9 (LOCL auto+velo): set shpopts con un grigio chiaro e draw shp prima del campo, che va sopra; si vede dove il campo e' vuoto (pioggia). Draw shp disegna sempre anche il bordo dei poligoni: con set line di un colore trasparente non si vede.
+
+87. release 2.2.5-31
+
+- grads.spec, opengrads.spec: release 31 e voce nel changelog. ChangeLog, changelog_2.2.5.txt e riepilogo_modifiche.txt aggiornati.

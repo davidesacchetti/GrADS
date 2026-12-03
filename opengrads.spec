@@ -18,7 +18,7 @@
 #
 Name:           grads
 Version:        2.2.5
-Release:        30%{?dist}
+Release:        31%{?dist}
 Summary:        Tool for easy acces, manipulation, and visualization of data
 
 Group:          Applications/Engineering
@@ -191,6 +191,14 @@ cat udpt | sed -e 's|GRADSPREFIX|%{_prefix}|g' > $RPM_BUILD_ROOT%{_datadir}/%{na
 %endif
 
 %changelog
+* Thu Dec 03 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-31
+- set wfont family [bold|normal [normal|italic|oblique]]: font of buttons,
+  drop menus and dialog boxes (Cairo display; message and no error with X11
+  and in batch mode); new optional display plug-in entry gxdwfont
+- arpal/shape/terraferma: land polygons (shapefiles/terraferma/*_world)
+  made from the coasts and lakes of lres/mres/hres_world, the same vertices
+  as draw map, lakes and closed seas left out (arpal/tools/mpd2shp.py)
+- tif2ctl -h: examples, with the names of the variables (-n)
 * Tue Dec 01 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-30
 - command line history kept by default in interactive sessions
   ($HOME/.grads.log, before only with -H) and written after each command
