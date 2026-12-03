@@ -543,3 +543,14 @@ Aggiornamento del 3 dicembre: release 2.2.5-31
 87. release 2.2.5-31
 
 - grads.spec, opengrads.spec: release 31 e voce nel changelog. ChangeLog, changelog_2.2.5.txt e riepilogo_modifiche.txt aggiornati.
+
+Aggiornamento del 3 dicembre: release 2.2.5-32
+
+88. 8d108ba: ritaglio dei caratteri TrueType al ridimensionamento (src/gxC.c)
+
+- gxCrsiz (chiamata da gxdrdw quando la finestra cambia misura) aggiornava width, height e la scala ma non clx, cly, clw, clh, il rettangolo di ritaglio in pixel usato da gxCch per i caratteri TrueType. Allargando la finestra il ridisegno dal metafile tagliava le scritte con set font 10-99 che cadevano sotto o a destra della misura vecchia (in gridview9 le scritte della pagina iniziale, massimizzando la finestra). I caratteri Hershey sono ritagliati in pollici in gxsubs.c e non avevano il problema.
+- Ora il rettangolo e' riscalato in proporzione alla nuova misura (la conversione pagina-pixel del display e' lineare, senza bordo). Provato: screen show di un PNG, una scritta col font 0 e una col font 11, finestra da 1100x850 a 1500x1000: prima restava solo la prima, ora tutte e due; gridview9 massimizzata con la pagina iniziale completa.
+
+89. release 2.2.5-32
+
+- grads.spec, opengrads.spec: release 32 e voce nel changelog. ChangeLog, changelog_2.2.5.txt e riepilogo_modifiche.txt aggiornati.

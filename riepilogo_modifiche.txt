@@ -57,6 +57,8 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
 - shapefiles/terraferma: la terraferma di lres/mres/hres_world come
   poligoni, con le coste di draw map e senza laghi e mari chiusi
   (arpal/tools/mpd2shp.py). (2.2.5-31)
+- Cairo: le scritte TrueType non spariscono piu' allargando la finestra.
+  (2.2.5-32)
 - screen save/show su pixmap del server X: con ssh -X lo screen show non
   manda piu' l'immagine in rete (skew continuo lento su mmm-dev). (2.2.5-13)
 - Double buffer (dbuff/swap): niente perdita di memoria a ogni swap
@@ -147,7 +149,7 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
   rpmbuild -ba opengrads.spec --define "__install_path /opt/grads" \
        --define "module_dir /usr/share/Modules/modulefiles"
   (opengrads.spec compila anche le estensioni ARPAL; grads.spec no)
-- Release in uso: 2.2.5-31.
+- Release in uso: 2.2.5-32.
 
 
 5. GRADSPY (repository separato /opt/other/gradspy)

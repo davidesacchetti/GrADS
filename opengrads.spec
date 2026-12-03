@@ -18,7 +18,7 @@
 #
 Name:           grads
 Version:        2.2.5
-Release:        31%{?dist}
+Release:        32%{?dist}
 Summary:        Tool for easy acces, manipulation, and visualization of data
 
 Group:          Applications/Engineering
@@ -191,6 +191,10 @@ cat udpt | sed -e 's|GRADSPREFIX|%{_prefix}|g' > $RPM_BUILD_ROOT%{_datadir}/%{na
 %endif
 
 %changelog
+* Thu Dec 03 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-32
+- Cairo display: after a window resize the TrueType text (set font 10-99)
+  below or right of the old size was cut on redraw (the clipping rectangle
+  of the characters kept the old size)
 * Thu Dec 03 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-31
 - set wfont family [bold|normal [normal|italic|oblique]]: font of buttons,
   drop menus and dialog boxes (Cairo display; message and no error with X11

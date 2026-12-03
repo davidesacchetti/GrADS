@@ -277,6 +277,12 @@
       is empty).
     * tif2ctl -h: examples, with the names of the variables (-n).
 
+    Fixes (2026-12-03, release 2.2.5-32):
+    * Cairo display: after the window was made larger, the text drawn with
+      TrueType fonts (set font 10-99) below or right of the old size was
+      cut on redraw: the clipping rectangle of the characters, in pixels,
+      kept the old size. It is now scaled with the window.
+
     Updates and fixes (2026-12-01, release 2.2.5-29):
     * tif2ctl: new option -n with the names of the variables, one for each
       band, separated by commas, optionally with a description
