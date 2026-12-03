@@ -207,6 +207,29 @@ gadouble off;
   cairo_stroke(c);
 }
 
+/* ARPAL 2.2.5-31: font of the widgets, 'set wfont' (gxdwfont): family,
+   weight (1 bold), slant (-1 the widget's own: buttons normal, drop menus
+   oblique; 0 normal, 1 italic, 2 oblique) */
+
+static char wffam[128] = "Sans";
+static gaint wfbold = 1, wfslant = -1;
+
+void gxdwfont (char *fam, gaint bold, gaint slant) {
+  if (fam==NULL || fam[0]=='\0') fam = "Sans";
+  snprintf(wffam, sizeof(wffam), "%s", fam);
+  wfbold = bold ? 1 : 0;
+  wfslant = (slant<0 || slant>2) ? -1 : slant;
+}
+
+static void gxwsetfont (cairo_t *c, gaint oblique) {
+cairo_font_slant_t sl;
+  if (wfslant<0) sl = oblique ? CAIRO_FONT_SLANT_OBLIQUE : CAIRO_FONT_SLANT_NORMAL;
+  else if (wfslant==1) sl = CAIRO_FONT_SLANT_ITALIC;
+  else if (wfslant==2) sl = CAIRO_FONT_SLANT_OBLIQUE;
+  else sl = CAIRO_FONT_SLANT_NORMAL;
+  cairo_select_font_face(c, wffam, sl, wfbold ? CAIRO_FONT_WEIGHT_BOLD : CAIRO_FONT_WEIGHT_NORMAL);
+}
+
 /* Font size (pixels) for widget labels, chosen from the window size */
 
 static gadouble gxwfsz (void) {
@@ -270,7 +293,7 @@ gaint i, j, w, h, ccc;
   ccc = gbb->state ? gbb->ftc : gbb->fc;
   if (ccc>-1 && gbb->ch && *(gbb->ch)) {
     cairo_set_antialias(c, CAIRO_ANTIALIAS_DEFAULT);
-    cairo_select_font_face(c, "Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+    gxwsetfont(c, 0);
     cairo_set_font_size(c, gxwfsz());
     cairo_text_extents(c, gbb->ch, &te);
     cairo_font_extents(c, &fe);
@@ -374,7 +397,7 @@ gaint bg;
 /* Select the (bold oblique) font used by drop menus */
 
 static void gxwmfont (cairo_t *c) {
-  cairo_select_font_face(c, "Sans", CAIRO_FONT_SLANT_OBLIQUE, CAIRO_FONT_WEIGHT_BOLD);
+  gxwsetfont(c, 1);
   cairo_set_font_size(c, gxwfsz());
 }
 
@@ -940,8 +963,7 @@ static struct {
 } gd;
 
 static void gxwdfont (cairo_t *c, gaint oblique) {
-  cairo_select_font_face(c, "Sans", oblique ? CAIRO_FONT_SLANT_OBLIQUE : CAIRO_FONT_SLANT_NORMAL,
-                         CAIRO_FONT_WEIGHT_BOLD);
+  gxwsetfont(c, oblique);
   cairo_set_font_size(c, gxwfsz());
 }
 

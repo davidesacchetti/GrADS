@@ -253,6 +253,7 @@ struct gxdsubs {
   void  (*gxdhold) (gaint);      /* set dbuff hold/release (ARPAL 2.2.5-20) */
   void  (*gxdrgb) (gaint,gaint,unsigned int*,gadouble,gadouble,gadouble,gadouble,gadouble,gadouble);
                                  /* RGB image, see gxrgbimg (ARPAL 2.2.5-27) */
+  void  (*gxdwfont) (char*,gaint,gaint); /* font of the widgets (ARPAL 2.2.5-31) */
 };
 
 /* Function prototypes for GX library routines  */
@@ -354,6 +355,7 @@ void gxmaskclear (void);
 
 gaint gxstrt (gadouble, gadouble, gaint, gaint, char *, char *, char *);
 void gxwtitle (char *);
+gaint gxwfont (char *, gaint, gaint);
 void gxhold (gaint);
 void gxend (void);
 void gxfrme (gaint);

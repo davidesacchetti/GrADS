@@ -1,0 +1,33 @@
+<!--Copyright (C) 1988-2005 by the Institute of Global Environment and Society (IGES). See file COPYRIGHT for more information.-->
+
+<h2>set wfont</h2>
+<code>set wfont <i>family</i> [bold|normal [normal|italic|oblique]]</code><br>
+<code>set wfont default</code><p>
+Sets the font of the widgets drawn by the display: buttons
+(<a href="gradcomddrawbutton.html">draw button</a>), drop menus
+(<a href="gradcomddrawdropmenu.html">draw dropmenu</a>) and dialog boxes
+(<a href="gradcomdquery.html">q dialog</a>). (ARPAL, GrADS 2.2.5-31)
+<h3>Usage Notes</h3>
+<ol>
+<li><code><i>family</i></code> is a fontconfig family name, with its case; it may
+contain spaces (for example <code>Liberation Sans</code>, <code>DejaVu Sans</code>);
+<code>fc-list : family</code> lists the families installed.
+<li>The weight is <code>bold</code> (the default) or <code>normal</code>. Without a
+slant each widget keeps its own: buttons upright, drop menus and the prompt of
+dialog boxes oblique, as before.
+<li><code>set wfont default</code> goes back to the original font (Sans bold).
+<li>The widgets drawn afterwards use the new font: redraw buttons and menus to
+change those already on the window.
+<li>Only with the Cairo display plug-in. With the X11 display, in batch mode and
+with plug-ins that do not provide it, a message is printed and the command is
+otherwise ignored (no error), so scripts can use it without checking the display.
+The display plug-ins have the new optional entry <code>gxdwfont</code>.
+<li>The font of the text of the plot (draw string, titles, labels) is set with
+<a href="gradcomdsetfont.html">set font</a> instead.
+</ol>
+<h3>Examples</h3>
+<pre>
+'set wfont Liberation Sans bold'
+'set wfont DejaVu Sans normal italic'
+'set wfont default'
+</pre>

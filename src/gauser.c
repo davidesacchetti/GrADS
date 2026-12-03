@@ -69,7 +69,7 @@ static char *setopts[] = {
   "rbrange", "rgb", "sdfattr", "sdfwrite", "shp", "shpattr", "shpopts",
   "stat", "stid", "stnprint", "string", "strmden", "strmopts", "strsiz",
   "t", "tile", "time", "timelab", "tlsupp", "undef", "vpage", "vrange",
-  "vrange2", "warn", "wtitle", "wxcols", "wxopt", "x", "xaxis", "xflip",
+  "vrange2", "warn", "wfont", "wtitle", "wxcols", "wxopt", "x", "xaxis", "xflip",
   "xlab", "xlabs", "xlevs", "xlint", "xlopts", "xlpos", "xsize", "xyrev",
   "y", "yaxis", "yflip", "ylab", "ylabs", "ylevs", "ylint", "ylopts",
   "ylpos", "z", "zlog",
@@ -208,13 +208,14 @@ static char *kwusage[131] = {
   /* 127 */ "set lwid n thickness",
   /* 128 */ "set antialias on|off",
   /* 129 */ "set barbopts outline|filled",
-  /* 130 */ "set wtitle title"};
+  /* 130 */ "set wtitle title",
+  /* 131 */ "set wfont family [bold|normal [normal|italic|oblique]]\nset wfont default"};
 
 /* print the syntax of a set option after an error */
 static void gaprtuse (char *);
 
 static void gasetusage (gaint kwrd) {
-  if (kwrd<0 || kwrd>130 || kwusage[kwrd]==NULL) return;
+  if (kwrd<0 || kwrd>131 || kwusage[kwrd]==NULL) return;
   gaprtuse (kwusage[kwrd]);
 }
 
@@ -6301,6 +6302,66 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     gxwtitle(strng);
     gree(strng,"wtitle");
     strng = NULL;
+  }
+  else if (cmpwrd("wfont",cmd)) {
+    /* ARPAL 2.2.5-31: font of buttons, drop menus and dialogs (display
+       plug-in Cairo): family (fontconfig name, may contain spaces, with its
+       case), then bold|normal and normal|italic|oblique; without them bold
+       and the widget's own slant. 'default' is Sans bold. */
+    kwrd = 131;
+    com = nxtwrd(com);
+    if ((com = nxtwrd (com)) == NULL) goto err;
+    {
+      char fam[128], w[8][64];
+      gaint nw = 0, bold = 1, slant = -1, k, n;
+      char *pp = com;
+      while (*pp!='\0' && *pp!='\n' && nw<8) {
+        while (*pp==' ' || *pp=='\t') pp++;
+        if (*pp=='\0' || *pp=='\n') break;
+        n = 0;
+        while (*pp!='\0' && *pp!='\n' && *pp!=' ' && *pp!='\t') {
+          if (n<63) w[nw][n++] = *pp;
+          pp++;
+        }
+        w[nw][n] = '\0';
+        nw++;
+      }
+      if (nw==0) goto err;
+      for (k=0; k<nw; k++) {             /* keywords in lower case */
+        for (n=0; w[k][n]; n++) if (w[k][n]>='A' && w[k][n]<='Z') w[k][n] += 32;
+      }
+      /* the keywords are compared in lower case, the family keeps its case:
+         words are re-read from com below */
+      if (nw>=3 && (!strcmp(w[nw-2],"bold") || !strcmp(w[nw-2],"normal")) &&
+          (!strcmp(w[nw-1],"normal") || !strcmp(w[nw-1],"italic") || !strcmp(w[nw-1],"oblique"))) {
+        bold = strcmp(w[nw-2],"bold") ? 0 : 1;
+        slant = !strcmp(w[nw-1],"italic") ? 1 : (!strcmp(w[nw-1],"oblique") ? 2 : 0);
+        nw -= 2;
+      } else if (nw>=2 && (!strcmp(w[nw-1],"bold") || !strcmp(w[nw-1],"normal"))) {
+        bold = strcmp(w[nw-1],"bold") ? 0 : 1;
+        nw -= 1;
+      }
+      /* family: the first nw words of com, with their case */
+      fam[0] = '\0';
+      pp = com;
+      for (k=0; k<nw; k++) {
+        while (*pp==' ' || *pp=='\t') pp++;
+        n = strlen(fam);
+        if (k>0 && n<126) { fam[n++] = ' '; fam[n] = '\0'; }
+        while (*pp!='\0' && *pp!='\n' && *pp!=' ' && *pp!='\t') {
+          if (n<127) { fam[n++] = *pp; fam[n] = '\0'; }
+          pp++;
+        }
+      }
+      if (nw==1 && !strcmp(w[0],"default")) { snprintf(fam,128,"Sans"); bold = 1; slant = -1; }
+      if (gxwfont(fam,bold,slant)) {
+        gaprnt (1,"SET WFONT: not supported by this graphics display (Cairo only)\n");
+      } else {
+        snprintf(pout,1255,"SET WFONT values: %s %s %s\n",fam,bold?"bold":"normal",
+                 slant<0?"default":(slant==1?"italic":(slant==2?"oblique":"normal")));
+        gaprnt (2,pout);
+      }
+    }
   }
   else if (cmpwrd("xsize",cmd)) {
     kwrd = 35;

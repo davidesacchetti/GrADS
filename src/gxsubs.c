@@ -83,6 +83,16 @@ void gxwtitle (char *t) {
   if (gxstarted && intflg && dsubs.gxdtitle) dsubs.gxdtitle(wtpend);
 }
 
+/* ARPAL 2.2.5-31: 'set wfont': font of buttons, drop menus and dialogs
+   (family, bold 1/0, slant -1 the widget's own, 0 normal, 1 italic, 2 oblique).
+   1 if the display plug-in cannot (batch mode, plug-ins without gxdwfont). */
+
+gaint gxwfont (char *fam, gaint bold, gaint slant) {
+  if (!gxstarted || !intflg || dsubs.gxdwfont==NULL) return (1);
+  dsubs.gxdwfont(fam,bold,slant);
+  return (0);
+}
+
 /* ARPAL 2.2.5-20: mouse pointer of the window (0 default, 1 crosshair);
    the display plug-in sets the crosshair by itself while reading the mouse,
    the main loop puts the default pointer back at the interactive prompt.
@@ -370,6 +380,8 @@ gaint gxload(char *gxdopt, char *gxpopt) {
   if (dlerror()!=NULL) dsubs.gxdcurs = NULL;
   dsubs.gxdhold = dlsym(dhandle,"gxdhold"); 
   if (dlerror()!=NULL) dsubs.gxdhold = NULL;
+  dsubs.gxdwfont = dlsym(dhandle,"gxdwfont"); 
+  if (dlerror()!=NULL) dsubs.gxdwfont = NULL;
   dsubs.gxdrgb = dlsym(dhandle,"gxdrgb"); 
   if (dlerror()!=NULL) dsubs.gxdrgb = NULL;
   return(0);
