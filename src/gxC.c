@@ -711,6 +711,16 @@ gaint bcolr,savcol;
 /* Our interactive surface got resized. */
 
 void gxCrsiz (gaint dw, gaint dh) {
+  /* ARPAL 2.2.5-32: the clipping rectangle of the characters (pixels) is
+     scaled to the new size; before it kept the old one, and with a larger
+     window the TrueType text below or right of the old size was cut on
+     redraw (the other drawing is clipped in page units, in gxsubs.c) */
+  if (width>0 && height>0) {
+    clx = clx*(gadouble)dw/(gadouble)width;
+    clw = clw*(gadouble)dw/(gadouble)width;
+    cly = cly*(gadouble)dh/(gadouble)height;
+    clh = clh*(gadouble)dh/(gadouble)height;
+  }
   width = dw;  
   height = dh; 
   Xwidth = width; 
