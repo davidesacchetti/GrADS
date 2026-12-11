@@ -14,26 +14,25 @@ import unittest
 
 #......................................................................
 
+sys.path.insert(0,'../pytests/lib/grads')
 sys.path.insert(0,'../pytests/lib')
 from grads import GrADS
 
 import ams
 import bjt
 import fish
-# import gsf  # works, test do not work
-# import gxyat  # DEPRECATED, removed support for gacols.h in OpenGrADS
+import gsf
 import hello
 import ipc
-# import lats  # seems to work, tests do not work because missing dataset
+import lats
 import mf
 import orb
 import tle
-# import shape  # DEPRECATED
-# import shfilt  # works, test do not work
+import shfilt
 
 # Special case to avoid conflict with bult in "re" (regular expression)
 sys.path.insert(0,'re')
-# import utre as re  # works, test do not work
+import utre as re
 
 #......................................................................
 
@@ -53,17 +52,15 @@ def run_all_tests(verb=2,BinDir=None,DataDir=None):
     TestSuite = [ load(ams.ut), 
                   load(bjt.ut), 
                   load(fish.ut),
-#                   load(gsf.ut),  # works, test do not work 
-#                   load(gxyat.ut), # DEPRECATED, removed support for gacols.h in OpenGrADS
+                  load(gsf.ut),
                   load(hello.ut),
                   load(ipc.ut),
-#                   load(lats.ut),  # seems to work, tests do not work because missing dataset 
+                  load(lats.ut),
                   load(mf.ut),
                   load(orb.ut),
-                  load(tle.ut),  # works, test do not work
-#                   load(re.ut),  # works, test do not work
-#                   load(shape.ut),  # DEPRECATED
-#                   load(shfilt.ut),  # works, test do not work
+                  load(tle.ut),
+                  load(re.ut),
+                  load(shfilt.ut),
                 ]
     all = unittest.TestSuite(TestSuite)
 

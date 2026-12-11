@@ -32,8 +32,8 @@ export bintype bindir gexdir
 HERE := $(shell pwd)
 
 PYTHONPATH := $(HERE)/../pytests/lib/grads
-GA2UDXT := $(GABDIR)/gex/udxt
-GASCRP  := $(GABDIR)/gex/
+GA2UDXT := $(gexdir)/udxt
+GASCRP  := $(bindir)/scripts
 
 ifeq ($(ARCH),Darwin)
    DYLD_LIBRARY_PATH := $(shell cd $(GADDIR)/gex; pwd):$(DYLD_LIBRARY_PATH)
@@ -66,6 +66,7 @@ check : install
 	             GA2UDXT=$(GA2UDXT) \
 	             GAUDPT=$(GAUDPT) \
 	             GASCRP=$(GASCRP) \
+	             PATH=$(GABDIR):$(PATH) \
 	             LD_LIBRARY_PATH=$(LD_LIBRARY_PATH) \
 	             $(PYTHON) ut.all.py 
 

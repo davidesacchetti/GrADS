@@ -11,8 +11,22 @@ import sys
 
 import unittest
 
-sys.path.insert(0,'../../pytests/lib')
+# pytests library, wherever the test is run from (extensions/ or a subdir)
+_here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0,os.path.join(_here,'../pytests/lib/grads'))
+sys.path.insert(0,os.path.join(_here,'../pytests/lib'))
 from grads import GaCore
+
+# Defaults for running the tests by hand: installed extension table,
+# installed .gsf scripts (gsf, re, lats4d) and grads utilities (gribmap)
+if 'GADDIR' in os.environ:
+    _gaddir = os.environ['GADDIR']
+    if 'GA2UDXT' not in os.environ and os.path.isfile(_gaddir+'/gex/udxt'):
+        os.environ['GA2UDXT'] = _gaddir+'/gex/udxt'
+    if 'GASCRP' not in os.environ and os.path.isdir(_gaddir+'/scripts'):
+        os.environ['GASCRP'] = _gaddir+'/scripts'
+if 'GABDIR' in os.environ:
+    os.environ['PATH'] = os.environ['GABDIR']+':'+os.environ.get('PATH','')
 
 #......................................................................
 
