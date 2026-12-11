@@ -10,12 +10,20 @@
 # 2. Specify module_dir to setup GrADS as a modulefile
 #    and not a system-wide application (default: empty)
 #
+# 3. --with lats builds also the LATS extension (lats4d, set_lats ...),
+#    off by default: the LATS library is "Copyright 1996, Regents of the
+#    University of California. This software may not be distributed to
+#    others without permission of the author", not compatible with the GPL.
+#    Use the resulting RPM only internally.
+#
 # Build example:
 # 
 #     rpmbuild -ba opengrads.spec --define "__install_path /opt/grads" --define "module_dir /usr/share/Modules/modulefiles"
 # 
 # 20251120 Paolo Oliveri
 #
+%bcond_with lats
+
 Name:           grads
 Version:        2.2.5
 Release:        32%{?dist}
@@ -23,7 +31,12 @@ Summary:        Tool for easy acces, manipulation, and visualization of data
 
 Group:          Applications/Engineering
 # gxeps is under the MIT, other programs are GPLv2
+%if %{with lats}
+# LATS library: UC Regents 1996, distribution only with permission
+License:        GPLv2 and MIT and Redistributable only with permission (LATS)
+%else
 License:        GPLv2 and MIT
+%endif
 URL:            http://http://cola.gmu.edu/grads
 
 # GrADS sources: tip of the branch named after the version (no tag per release).
@@ -129,7 +142,7 @@ unset FFLAGS
 unset CPPFLAGS
 unset LDFLAGS
 
-gmake
+gmake %{?with_lats:WITH_LATS=1}
 cd -
 
 # Building ARPAL extensions

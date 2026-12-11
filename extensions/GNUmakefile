@@ -41,7 +41,15 @@ else
    LD_LIBRARY_PATH := $(shell cd $(GADDIR)/gex; pwd):$(LD_LIBRARY_PATH)
 endif
 
-SUBDIRS = ams bjt fish hello ipc re shfilt gsf mf lats orb tle
+SUBDIRS = ams bjt fish hello ipc re shfilt gsf mf orb tle
+
+# LATS (lats4d, set_lats ...) is optional: the LATS library sources are
+# "Copyright 1996, Regents of the University of California. This software
+# may not be distributed to others without permission of the author",
+# not compatible with the GPL. Build it with: make WITH_LATS=1
+ifeq ($(WITH_LATS),1)
+   SUBDIRS += lats
+endif
 
 #---------------------------  t a r g e t s   --------------------------------
 

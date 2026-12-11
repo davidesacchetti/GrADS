@@ -24,7 +24,10 @@ import fish
 import gsf
 import hello
 import ipc
-import lats
+# LATS is optional (make WITH_LATS=1): test it only if installed
+HAS_LATS = os.path.isfile(os.environ.get('GADDIR','')+'/gex/liblats.gex')
+if HAS_LATS:
+    import lats
 import mf
 import orb
 import tle
@@ -55,13 +58,14 @@ def run_all_tests(verb=2,BinDir=None,DataDir=None):
                   load(gsf.ut),
                   load(hello.ut),
                   load(ipc.ut),
-                  load(lats.ut),
                   load(mf.ut),
                   load(orb.ut),
                   load(tle.ut),
                   load(re.ut),
                   load(shfilt.ut),
                 ]
+    if HAS_LATS:
+        TestSuite.append(load(lats.ut))
     all = unittest.TestSuite(TestSuite)
 
     Results = unittest.TextTestRunner(verbosity=verb).run(all)
