@@ -267,6 +267,21 @@ function chkcfg()
          token = subwrd(cfg,i)
       endwhile
 
+*     GrADS 2.1+: printing back end listed by "q gxconfig" (GX Print "Cairo")
+*     -----------------------------------------------------------------------
+      if ( _hasCairo=0 )
+         'q gxconfig'
+         i = 1
+         line = sublin(result,i)
+         while ( line != '' )
+            if ( subwrd(line,3) = 'Print' & subwrd(line,4) = '"Cairo"' )
+               _hasCairo = 1
+            endif
+            i = i + 1
+            line = sublin(result,i)
+         endwhile
+      endif
+
 *     Check for GXYAT extension (GrADS v2.0)
 *     -------------------------------------
       _hasGXYAT = 0
