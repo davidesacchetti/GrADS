@@ -19,7 +19,7 @@
 
 Name:           grads
 Version:        2.2.5
-Release:        32%{?dist}
+Release:        33%{?dist}
 Summary:        Tool for easy acces, manipulation, and visualization of data
 
 Group:          Applications/Engineering
@@ -155,6 +155,14 @@ cat udpt | sed -e 's|GRADSPREFIX|%{_prefix}|g' > $RPM_BUILD_ROOT%{_datadir}/%{na
 %endif
 
 %changelog
+* Fri Dec 11 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-33
+- extensions (built by opengrads.spec only):
+- shfilt extension: restored the original spherepak sphere.F (the Fedora 40
+  rewrite of the DO loops gave wrong sh_filt, sh_psi, sh_chi results)
+- removed the gxyat and shape extensions (not built; use gxprint, draw shp);
+  scripts/gxyat.gs detects Cairo from q gxconfig
+- LATS extension no longer built by default (license not GPL compatible)
+- extension unit tests: gsf, re, shfilt (and lats) tested again
 * Thu Dec 03 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-32
 - Cairo display: after a window resize the TrueType text (set font 10-99)
   below or right of the old size was cut on redraw (the clipping rectangle

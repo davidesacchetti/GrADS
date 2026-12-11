@@ -277,6 +277,24 @@
       is empty).
     * tif2ctl -h: examples, with the names of the variables (-n).
 
+    Fixes and updates (2026-12-11, release 2.2.5-33):
+    * shfilt extension (sh_filt, sh_power, sh_fish, sh_psi, sh_chi, sh_vor,
+      sh_div): restored the original spherepak sphere.F. The rewrite of
+      the shared-label DO loops made for Fedora 40 broke the spectral
+      transforms: sh_filt(ts,0,45) differed from ts by 6.6 K rms (now
+      0.53 K) and the rotational wind of sh_psi was uncorrelated with the
+      wind (now correlation 0.987, as fish_psi).
+    * Extensions: removed gxyat and shape, which were no longer built.
+      Use gxprint, set rgb with alpha, draw shp, q shp, q dbf instead;
+      scripts/gxyat.gs (gxprint wrapper) now detects Cairo from
+      q gxconfig and works again.
+    * Extensions: LATS (lats4d, set_lats ...) is no longer built by
+      default, because the LATS library may not be distributed without
+      permission of the author (not GPL compatible). Build it with
+      make WITH_LATS=1, or rpmbuild --with lats.
+    * Extension unit tests: gsf, re, shfilt (and lats when built) are
+      tested again; GA2UDXT and GASCRP of "make check" were wrong.
+
     Fixes (2026-12-03, release 2.2.5-32):
     * Cairo display: after the window was made larger, the text drawn with
       TrueType fonts (set font 10-99) below or right of the old size was

@@ -554,3 +554,31 @@ Aggiornamento del 3 dicembre: release 2.2.5-32
 89. release 2.2.5-32
 
 - grads.spec, opengrads.spec: release 32 e voce nel changelog. ChangeLog, changelog_2.2.5.txt e riepilogo_modifiche.txt aggiornati.
+
+Aggiornamento dell'11 dicembre: release 2.2.5-33
+
+90. 6505cf0: shfilt, ripristinato sphere.F originale (extensions/shfilt)
+
+- Nel commit 4d99264 (build con Fedora 40) i cicli DO con etichetta condivisa di sphere.F (spherepak) erano stati riscritti a mano, e le trasformate spettrali davano risultati sbagliati senza alcun errore: sh_filt(ts,0,45) differiva da ts di 6,6 K rms, il vento rotazionale ricavato da sh_psi aveva correlazione 0,2 con ua. I test di ut.py fallivano solo sugli intervalli dei contorni e per questo erano stati disattivati.
+- Ripristinato il sphere.F originale (d79a559), che compila senza errori con gfortran 16. Provato con un programma Fortran a parte (campo analitico, andata e ritorno T45: errore 3,6e-5 con l'originale, 12,3 con la versione convertita) e in GrADS: sh_filt(ts,0,45)-ts 0,53 K rms, correlazione del vento da sh_psi con ua 0,987 (fish_psi 0,989). I test originali di shfilt passano con i valori attesi originali.
+- fishpak.f e ftn_libmf.F, convertiti nello stesso commit: fish_psi, fish_chi, fish, re2 danno risultati identici bit per bit alla versione originale.
+
+91. 1e17179: test delle estensioni (extensions/ut.all.py, utudx.py, GNUmakefile)
+
+- gsf, re, shfilt e lats erano esclusi da ut.all.py ("works, test do not work"). Le estensioni funzionavano: nel GNUmakefile GA2UDXT e GASCRP puntavano a $(GABDIR)/gex invece di $(gexdir)/udxt e $(bindir)/scripts (gsf e re sono script .gsf, lats usa lats4d.gs), gribmap non era nel PATH, e lanciando ut.all.py a mano mancava pytests/lib/grads nel path di Python.
+- utudx.py ricava GA2UDXT, GASCRP e PATH da GADDIR e GABDIR quando non sono impostate. Basta GADDIR, GAUDPT e GABDIR.
+
+92. e2866ab e cbd2c47: rimosse le estensioni gxyat e shape
+
+- gxyat (metafile .gx in PNG/PS/SVG/PDF, set_rgba) non compilava piu' (gacols.h) e shape (shp_lines, shp_polyf) non era mai installata: nessuna delle due era in SUBDIRS. Le sostituiscono gxprint (Cairo), set rgb con alfa, draw shp, q shp, q dbf, set shpopts.
+- scripts/gxyat.gs, il wrapper che emula gxyat con gxprint, cercava "cairo" in q config, che dalla 2.1 non lo elenca, e rifiutava di funzionare: ora guarda anche la riga GX Print "Cairo" di q gxconfig. Provato: gxyat -x 400 -y 300 a.png da un PNG 400x300.
+
+93. 26e197b: LATS opzionale (extensions/GNUmakefile, opengrads.spec)
+
+- I sorgenti della libreria LATS dicono "Copyright 1996, Regents of the University of California. This software may not be distributed to others without permission of the author": non compatibile con la GPL. Di default non si compila (niente liblats.gex, lats.udxt, lats4d.gs nell'RPM).
+- make WITH_LATS=1 la aggiunge; in opengrads.spec %bcond_with lats: rpmbuild --with lats passa WITH_LATS=1 e aggiunge la licenza LATS in License. L'RPM con LATS va usato solo internamente.
+- ut.all.py esegue i test LATS solo se liblats.gex e' installata. Provato installando le estensioni nei due modi: 106 test senza LATS, 122 con LATS, tutti OK.
+
+94. release 2.2.5-33
+
+- grads.spec, opengrads.spec: release 33 e voce nel changelog. ChangeLog, changelog_2.2.5.txt, riepilogo_modifiche.txt e readme_dvd.txt aggiornati.
