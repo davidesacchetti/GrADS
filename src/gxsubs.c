@@ -85,11 +85,16 @@ void gxwtitle (char *t) {
 
 /* ARPAL 2.2.5-31: 'set wfont': font of buttons, drop menus and dialogs
    (family, bold 1/0, slant -1 the widget's own, 0 normal, 1 italic, 2 oblique).
-   1 if the display plug-in cannot (batch mode, plug-ins without gxdwfont). */
+   ARPAL 2.2.5-34: size in pixels (0 chosen from the window size, as before),
+   passed to the optional plug-in entry gxdwfsz.
+   1 if the display plug-in cannot (batch mode, plug-ins without gxdwfont),
+   2 if it sets the font but not its size (plug-ins without gxdwfsz). */
 
-gaint gxwfont (char *fam, gaint bold, gaint slant) {
+gaint gxwfont (char *fam, gaint bold, gaint slant, gadouble size) {
   if (!gxstarted || !intflg || dsubs.gxdwfont==NULL) return (1);
   dsubs.gxdwfont(fam,bold,slant);
+  if (dsubs.gxdwfsz==NULL) return (size>0.0 ? 2 : 0);
+  dsubs.gxdwfsz(size);
   return (0);
 }
 
@@ -382,6 +387,8 @@ gaint gxload(char *gxdopt, char *gxpopt) {
   if (dlerror()!=NULL) dsubs.gxdhold = NULL;
   dsubs.gxdwfont = dlsym(dhandle,"gxdwfont"); 
   if (dlerror()!=NULL) dsubs.gxdwfont = NULL;
+  dsubs.gxdwfsz = dlsym(dhandle,"gxdwfsz"); 
+  if (dlerror()!=NULL) dsubs.gxdwfsz = NULL;
   dsubs.gxdrgb = dlsym(dhandle,"gxdrgb"); 
   if (dlerror()!=NULL) dsubs.gxdrgb = NULL;
   return(0);

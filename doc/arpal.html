@@ -142,9 +142,11 @@ the saved screen to the window (XRender, done by the X server) and
 the Cairo and X11 displays, without external tools (xprop, xdotool). The display
 plug-ins have the new optional entry <code>gxdtitle</code>.
 <li><b>Widget font</b> (2.2.5-31): command
-<a href="gradcomdsetwfont.html"><code>set wfont <i>family</i> [bold|normal [normal|italic|oblique]]</code></a>
+<a href="gradcomdsetwfont.html"><code>set wfont <i>family</i> [bold|normal [normal|italic|oblique]] [<i>size</i>]</code></a>
 for buttons, drop menus and dialog boxes (Cairo display; a message and no error
 with X11 and in batch mode). New optional plug-in entry <code>gxdwfont</code>.
+The size of the labels in pixels (2.2.5-34; before it was only chosen from the
+window size), new optional plug-in entry <code>gxdwfsz</code>.
 <li><b>Mouse pointer</b> (2.2.5-20): while
 <a href="gradcomdqpos.html">q pos</a> reads the mouse (also with
 <code>nowait</code> and <code>pointer</code>) the pointer on the window is the

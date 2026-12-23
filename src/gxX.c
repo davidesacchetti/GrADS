@@ -230,9 +230,20 @@ cairo_font_slant_t sl;
   cairo_select_font_face(c, wffam, sl, wfbold ? CAIRO_FONT_WEIGHT_BOLD : CAIRO_FONT_WEIGHT_NORMAL);
 }
 
-/* Font size (pixels) for widget labels, chosen from the window size */
+/* ARPAL 2.2.5-34: size of the widget font set with 'set wfont' (pixels),
+   0 chosen from the window size */
+
+static gadouble wfsize = 0.0;
+
+void gxdwfsz (gadouble px) {
+  wfsize = (px>0.0 && px<=200.0) ? px : 0.0;
+}
+
+/* Font size (pixels) for widget labels: the one of 'set wfont' or chosen
+   from the window size */
 
 static gadouble gxwfsz (void) {
+  if (wfsize>0.0) return (wfsize);
   if (width<601 || height<421) return (11.0);
   if (width<1001 || height<651) return (13.0);
   return (16.0);

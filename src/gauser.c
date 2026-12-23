@@ -209,7 +209,7 @@ static char *kwusage[131] = {
   /* 128 */ "set antialias on|off",
   /* 129 */ "set barbopts outline|filled",
   /* 130 */ "set wtitle title",
-  /* 131 */ "set wfont family [bold|normal [normal|italic|oblique]]\nset wfont default"};
+  /* 131 */ "set wfont family [bold|normal [normal|italic|oblique]] [size]\nset wfont default"};
 
 /* print the syntax of a set option after an error */
 static void gaprtuse (char *);
@@ -6307,13 +6307,15 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
     /* ARPAL 2.2.5-31: font of buttons, drop menus and dialogs (display
        plug-in Cairo): family (fontconfig name, may contain spaces, with its
        case), then bold|normal and normal|italic|oblique; without them bold
-       and the widget's own slant. 'default' is Sans bold. */
+       and the widget's own slant; ARPAL 2.2.5-34: then the size in pixels
+       (0 or none: from the window size). 'default' is Sans bold, size auto. */
     kwrd = 131;
     com = nxtwrd(com);
     if ((com = nxtwrd (com)) == NULL) goto err;
     {
       char fam[128], w[8][64];
-      gaint nw = 0, bold = 1, slant = -1, k, n;
+      gaint nw = 0, bold = 1, slant = -1, k, n, rc;
+      gadouble size = 0.0;
       char *pp = com;
       while (*pp!='\0' && *pp!='\n' && nw<8) {
         while (*pp==' ' || *pp=='\t') pp++;
@@ -6329,6 +6331,17 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
       if (nw==0) goto err;
       for (k=0; k<nw; k++) {             /* keywords in lower case */
         for (n=0; w[k][n]; n++) if (w[k][n]>='A' && w[k][n]<='Z') w[k][n] += 32;
+      }
+      /* ARPAL 2.2.5-34: a number at the end is the size in pixels (0 or
+         none: chosen from the window size) */
+      if (nw>=2) {
+        char *ep;
+        gadouble v = strtod(w[nw-1],&ep);
+        if (ep!=w[nw-1] && *ep=='\0') {
+          if (v<0.0 || v>200.0) goto err;
+          size = v;
+          nw -= 1;
+        }
       }
       /* the keywords are compared in lower case, the family keeps its case:
          words are re-read from com below */
@@ -6353,11 +6366,15 @@ static char *kwds[131] = {"X","Y","Z","T","LON","LAT","LEV","TIME",
           pp++;
         }
       }
-      if (nw==1 && !strcmp(w[0],"default")) { snprintf(fam,128,"Sans"); bold = 1; slant = -1; }
-      if (gxwfont(fam,bold,slant)) {
+      if (nw==1 && !strcmp(w[0],"default")) { snprintf(fam,128,"Sans"); bold = 1; slant = -1; size = 0.0; }
+      rc = gxwfont(fam,bold,slant,size);
+      if (rc==1) {
         gaprnt (1,"SET WFONT: not supported by this graphics display (Cairo only)\n");
       } else {
-        snprintf(pout,1255,"SET WFONT values: %s %s %s\n",fam,bold?"bold":"normal",
+        if (rc==2) gaprnt (1,"SET WFONT: this graphics display cannot change the size\n");
+        if (size>0.0 && rc==0) snprintf(pout,1255,"SET WFONT values: %s %s %s %g\n",fam,bold?"bold":"normal",
+                 slant<0?"default":(slant==1?"italic":(slant==2?"oblique":"normal")),size);
+        else snprintf(pout,1255,"SET WFONT values: %s %s %s auto\n",fam,bold?"bold":"normal",
                  slant<0?"default":(slant==1?"italic":(slant==2?"oblique":"normal")));
         gaprnt (2,pout);
       }

@@ -1,7 +1,7 @@
 <!--Copyright (C) 1988-2005 by the Institute of Global Environment and Society (IGES). See file COPYRIGHT for more information.-->
 
 <h2>set wfont</h2>
-<code>set wfont <i>family</i> [bold|normal [normal|italic|oblique]]</code><br>
+<code>set wfont <i>family</i> [bold|normal [normal|italic|oblique]] [<i>size</i>]</code><br>
 <code>set wfont default</code><p>
 Sets the font of the widgets drawn by the display: buttons
 (<a href="gradcomddrawbutton.html">draw button</a>), drop menus
@@ -15,13 +15,21 @@ contain spaces (for example <code>Liberation Sans</code>, <code>DejaVu Sans</cod
 <li>The weight is <code>bold</code> (the default) or <code>normal</code>. Without a
 slant each widget keeps its own: buttons upright, drop menus and the prompt of
 dialog boxes oblique, as before.
-<li><code>set wfont default</code> goes back to the original font (Sans bold).
+<li><code><i>size</i></code> is the size of the labels in pixels (up to 200). Without
+it, or with 0, the size is chosen from the size of the window (11, 13 or 16 pixels),
+as before. A smaller size, or a narrow family (for example <code>Nimbus Sans
+Narrow</code>, <code>DejaVu Sans Condensed</code>), helps when many buttons must fit
+in a row. (ARPAL, GrADS 2.2.5-34)
+<li><code>set wfont default</code> goes back to the original font (Sans bold, size
+chosen from the window).
 <li>The widgets drawn afterwards use the new font: redraw buttons and menus to
 change those already on the window.
 <li>Only with the Cairo display plug-in. With the X11 display, in batch mode and
 with plug-ins that do not provide it, a message is printed and the command is
 otherwise ignored (no error), so scripts can use it without checking the display.
-The display plug-ins have the new optional entry <code>gxdwfont</code>.
+The display plug-ins have the new optional entries <code>gxdwfont</code> and
+<code>gxdwfsz</code> (the size); with a plug-in that has the first but not the
+second, the font is set and a message says that the size is ignored.
 <li>The font of the text of the plot (draw string, titles, labels) is set with
 <a href="gradcomdsetfont.html">set font</a> instead.
 </ol>
@@ -29,5 +37,6 @@ The display plug-ins have the new optional entry <code>gxdwfont</code>.
 <pre>
 'set wfont Liberation Sans bold'
 'set wfont DejaVu Sans normal italic'
+'set wfont Nimbus Sans Narrow bold 12'
 'set wfont default'
 </pre>
