@@ -26,7 +26,7 @@
 
 Name:           grads
 Version:        2.2.5
-Release:        33%{?dist}
+Release:        34%{?dist}
 Summary:        Tool for easy acces, manipulation, and visualization of data
 
 Group:          Applications/Engineering
@@ -204,6 +204,10 @@ cat udpt | sed -e 's|GRADSPREFIX|%{_prefix}|g' > $RPM_BUILD_ROOT%{_datadir}/%{na
 %endif
 
 %changelog
+* Wed Dec 23 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-34
+- set wfont: optional size of the widget labels in pixels at the end
+  (default: chosen from the window size, as before); new optional display
+  plug-in entry gxdwfsz
 * Fri Dec 11 2026 ARPAL Sistemi CMI <sistemi.cmi@arpal.liguria.it> - 2.2.5-33
 - shfilt extension: restored the original spherepak sphere.F (the Fedora 40
   rewrite of the DO loops gave wrong sh_filt, sh_psi, sh_chi results)

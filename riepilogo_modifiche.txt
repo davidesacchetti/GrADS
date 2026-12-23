@@ -64,6 +64,9 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
 - Estensioni gxyat e shape rimosse (gxprint, draw shp); gxyat.gs funziona
   di nuovo con Cairo. LATS non piu' compilata di default per la licenza:
   rpmbuild --with lats per includerla. (2.2.5-33)
+- set wfont con la dimensione delle etichette in pixel (prima solo quella
+  scelta dalla misura della finestra): bottoni piu' piccoli, piu' bottoni su
+  una riga (ensview). (2.2.5-34)
 - screen save/show su pixmap del server X: con ssh -X lo screen show non
   manda piu' l'immagine in rete (skew continuo lento su mmm-dev). (2.2.5-13)
 - Double buffer (dbuff/swap): niente perdita di memoria a ogni swap
@@ -155,7 +158,7 @@ Dettagli completi: changelog_2.2.5.txt e ChangeLog nel repository GrADS.
        --define "module_dir /usr/share/Modules/modulefiles"
   (opengrads.spec compila anche le estensioni ARPAL; grads.spec no;
   con --with lats anche l'estensione LATS, solo per uso interno)
-- Release in uso: 2.2.5-33.
+- Release in uso: 2.2.5-34.
 
 
 5. GRADSPY (repository separato /opt/other/gradspy)

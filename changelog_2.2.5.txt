@@ -582,3 +582,15 @@ Aggiornamento dell'11 dicembre: release 2.2.5-33
 94. release 2.2.5-33
 
 - grads.spec, opengrads.spec: release 33 e voce nel changelog. ChangeLog, changelog_2.2.5.txt, riepilogo_modifiche.txt e readme_dvd.txt aggiornati.
+
+Aggiornamento del 23 dicembre: release 2.2.5-34
+
+95. 7a4dab5: set wfont, dimensione delle etichette (src/gauser.c, gx.h, gxsubs.c, gxX.c, doc)
+
+- set wfont famiglia [bold|normal [normal|italic|oblique]] [dimensione]: un numero in fondo e' la dimensione delle etichette di bottoni, dropmenu e dialoghi in pixel (fino a 200). Senza, o con 0, resta quella scelta dalla misura della finestra (11, 13 o 16 pixel), come prima; set wfont default torna anche alla dimensione automatica. Un valore fuori intervallo da' errore.
+- Nuova voce facoltativa del plug-in di display gxdwfsz (dlsym come gxdwfont, che non cambia): con un plug-in che ha gxdwfont ma non gxdwfsz il font viene impostato e un messaggio dice che la dimensione e' ignorata. Con X11 e in batch come prima: messaggio e nessun errore.
+- Serve a ensview (mmm) per far stare tutti i bottoni in alto su una riga con Nimbus Sans Narrow a 12 pixel. Provato in una finestra Cairo: 10 e 22 pixel, automatica, default, 300 rifiutato.
+
+96. release 2.2.5-34
+
+- grads.spec, opengrads.spec: release 34 e voce nel changelog. ChangeLog, changelog_2.2.5.txt, riepilogo_modifiche.txt e readme_dvd.txt aggiornati.

@@ -277,6 +277,14 @@
       is empty).
     * tif2ctl -h: examples, with the names of the variables (-n).
 
+    Updates (2026-12-23, release 2.2.5-34):
+    * set wfont: optional size of the widget labels in pixels at the end,
+      set wfont family [bold|normal [normal|italic|oblique]] [size]
+      (up to 200; without it, or with 0, chosen from the window size as
+      before; set wfont default goes back to the automatic size). New
+      optional display plug-in entry gxdwfsz: plug-ins without it set the
+      font and print a message that the size is ignored.
+
     Fixes and updates (2026-12-11, release 2.2.5-33):
     * shfilt extension (sh_filt, sh_power, sh_fish, sh_psi, sh_chi, sh_vor,
       sh_div): restored the original spherepak sphere.F. The rewrite of

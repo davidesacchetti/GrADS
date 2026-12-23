@@ -10,7 +10,7 @@
 # spectool -g -f -R opengrads.spec
 # rpmbuild -ba opengrads.spec --define "__install_path /opt/grads" --define "module_dir /usr/share/Modules/modulefiles"
 % con l'estensione LATS (licenza non GPL, solo uso interno) aggiungere: --with lats
-# sudo dnf install ~/rpmbuild/RPMS/x86_64/grads-2.2.5-33.*.x86_64.rpm
+# sudo dnf install ~/rpmbuild/RPMS/x86_64/grads-2.2.5-34.*.x86_64.rpm
 
 % per provare modifiche non ancora nel push, dalla directory del progetto:
 % git archive --prefix=GrADS-2.2.5/ -o /root/rpmbuild/SOURCES/2.2.5.tar.gz HEAD
@@ -20,8 +20,8 @@
 
 # rpmbuild -ba GrADS-2.2.5/opengrads.spec --define "__install_path /opt/grads" --define "module_dir /usr/share/Modules/modulefiles"
 
-% la release (qui 33) e' quella di "Release:" in opengrads.spec; il suffisso e' .el8 su Rocky 8, .fc44 su Fedora 44
-# dnf install /root/rpmbuild/RPMS/x86_64/grads-2.2.5-33.*.x86_64.rpm
+% la release (qui 34) e' quella di "Release:" in opengrads.spec; il suffisso e' .el8 su Rocky 8, .fc44 su Fedora 44
+# dnf install /root/rpmbuild/RPMS/x86_64/grads-2.2.5-34.*.x86_64.rpm
 
 % gradspy sta in /opt/grads/lib/libgradspy.so (variabile GAGPY, impostata da "module load grads")
 % per mettere gradspy nel venv (ATTENZIONE: bisogna prima attivare il venv, altrimenti finisce in ~/.local):
